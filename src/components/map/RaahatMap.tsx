@@ -2,10 +2,15 @@
 
 import React, { useMemo, useState, useCallback, useEffect } from "react";
 import Map from "react-map-gl/maplibre";
+import { setWorkerUrl } from "maplibre-gl";
 import DeckGL from "@deck.gl/react";
 import { ScatterplotLayer, PolygonLayer, PathLayer } from "@deck.gl/layers";
 import type { LineString, Polygon } from "geojson";
 import "maplibre-gl/dist/maplibre-gl.css";
+
+if (typeof window !== "undefined") {
+  setWorkerUrl("/maplibre-gl-worker.mjs");
+}
 
 export interface WarehousePoint {
   id: string;
