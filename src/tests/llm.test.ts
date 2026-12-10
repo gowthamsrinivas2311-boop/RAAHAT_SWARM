@@ -23,13 +23,13 @@ it("runs a validated Gemini function-calling loop", async () => {
       candidates: [{ content: { role: "model", parts: [{ functionCall: { name: "add", args: { value: 2 } } }] } }],
       functionCalls: [{ name: "add", args: { value: 2 } }],
     })
-    .mockResolvedValueOnce({ text: '{"ok":true}', candidates: [{ content: { role: "model", parts: [{ text: "{\\"ok\\":true}" }] } }] });
+    .mockResolvedValueOnce({ text: '{"ok":true}', candidates: [{ content: { role: "model", parts: [{ text: "done" }] } }] });
   __setGeminiClientForTests({ models: { generateContent } } as never);
 
   const result = await runToolLoop({
     systemPrompt: "Use tools.",
     userPrompt: "Add two.",
-    tools: [{ name: "add", description: "Adds", schema: z.object({ value: z.number() }), execute: ({ value }) => ({ total: value + 1 }) }],
+    tools: [{ name: "add", description: "Adds", schema: z.object({ value: z.number() }), execute: (args: unknown) => ({ total: (args as { value: number }).value + 1 }) }],
     finalSchema: schema,
     deterministicFallback: () => ({ ok: false }),
   });
