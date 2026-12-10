@@ -48,6 +48,7 @@ export interface LlmResult<T> {
 const MAX_CONCURRENCY = 3;
 const MAX_CALLS_PER_SESSION_PER_HOUR = 40;
 const CACHE_TTL_MS = 10 * 60 * 1000;
+const REQUEST_TIMEOUT_MS = 8000;
 const cache = new Map<string, { expiresAt: number; value: unknown }>();
 const sessionCalls = new Map<string, { startedAt: number; count: number }>();
 let activeCalls = 0;
@@ -114,24 +115,27 @@ async function generate(model: string, options: {
 }) {
   const ai = getClient();
   if (!ai) throw new Error("GEMINI_API_KEY is not configured");
-  return withRetry(model, () => ai.models.generateContent({
-    model,
-    contents: options.contents ?? options.userPrompt,
-    config: {
-      systemInstruction: options.systemPrompt,
-      temperature: options.temperature ?? 0.2,
-      maxOutputTokens: options.maxOutputTokens ?? 300,
-      ...(options.responseJsonSchema
-        ? { responseMimeType: "application/json", responseJsonSchema: options.responseJsonSchema }
-        : {}),
-      ...(options.tools
-        ? {
-            tools: [{ functionDeclarations: options.tools }],
-            toolConfig: { functionCallingConfig: { mode: FunctionCallingConfigMode.AUTO } },
-          }
-        : {}),
-    },
-  }));
+  return withRetry(model, () => Promise.race([
+    ai.models.generateContent({
+      model,
+      contents: options.contents ?? options.userPrompt,
+      config: {
+        systemInstruction: options.systemPrompt,
+        temperature: options.temperature ?? 0.2,
+        maxOutputTokens: options.maxOutputTokens ?? 300,
+        ...(options.responseJsonSchema
+          ? { responseMimeType: "application/json", responseJsonSchema: options.responseJsonSchema }
+          : {}),
+        ...(options.tools
+          ? {
+              tools: [{ functionDeclarations: options.tools }],
+              toolConfig: { functionCallingConfig: { mode: FunctionCallingConfigMode.AUTO } },
+            }
+          : {}),
+      },
+    }),
+    new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Gemini request timed out")), REQUEST_TIMEOUT_MS)),
+  ]));
 }
 
 async function runWithModels<T>(
