@@ -9,6 +9,7 @@ import {
   Sliders,
   Bell,
   Terminal,
+  OctagonAlert,
 } from "lucide-react";
 import { getOrCreateClientSessionId } from "@/lib/session";
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
@@ -26,6 +27,7 @@ import LeftRail, { type ReliefRequestRow } from "@/components/shell/LeftRail";
 import RightRail, { type NotificationRow } from "@/components/shell/RightRail";
 import BottomLogDock, { type AgentEventRow } from "@/components/shell/BottomLogDock";
 import TableView from "@/components/map/TableView";
+import SystemCheckModal from "@/components/shell/SystemCheckModal";
 import type {
   WarehousePoint,
   ReliefCenterPoint,
@@ -68,13 +70,20 @@ export default function MapShell() {
   const [showRivers, setShowRivers] = useState(true);
   const [showRainSurface, setShowRainSurface] = useState(true);
   const [showRoutingReasoning, setShowRoutingReasoning] = useState(true);
-  const [showGuide, setShowGuide] = useState(true);
+  const [showGuide, setShowGuide] = useState(false);
   const [tableOpen, setTableOpen] = useState(false);
+  const [systemCheckOpen, setSystemCheckOpen] = useState(false);
   const [selectedEntity, setSelectedEntity] = useState<SelectedEntity | null>(
     null
   );
 
-  const [busy, setBusy] = useState(false);
+  // Run state machine: idle | running | succeeded | failed
+  const [runState, setRunState] = useState<
+    "idle" | "running" | "succeeded" | "failed"
+  >("idle");
+  const [runError, setRunError] = useState<string | null>(null);
+  const [realtimeSubscribed, setRealtimeSubscribed] = useState(false);
+
   const [utcTime, setUtcTime] = useState("");
   const [loadingData, setLoadingData] = useState(true);
   const [usingFallback, setUsingFallback] = useState(false);
@@ -89,7 +98,7 @@ export default function MapShell() {
   // Docked Layout state
   const [leftOpen, setLeftOpen] = useState(true);
   const [rightOpen, setRightOpen] = useState(true);
-  const [logHeight, setLogHeight] = useState(190);
+  const [logHeight, setLogHeight] = useState(170);
   const [mobileTab, setMobileTab] = useState<"map" | "dispatch" | "feed" | "log">("map");
 
   // Scenario & Request form state
@@ -158,6 +167,54 @@ export default function MapShell() {
     setShowIntro(true);
   }, []);
 
+  // Auto-expand log dock when first event of a mission arrives
+  useEffect(() => {
+    if (events.length > 0 && logHeight < 110) {
+      setLogHeight(170);
+    }
+  }, [events.length, logHeight]);
+
+  // Helper to poll session telemetry (used on initial load + Realtime fallback)
+  const pollSessionTelemetry = useCallback(async () => {
+    if (!sessionId) return;
+    try {
+      const supabase = getSupabaseBrowserClient();
+      const [vRes, dRes, eRes, nRes, rRes] = await Promise.all([
+        supabase
+          .from("vehicles")
+          .select("id, callsign, state, region, lat, lng, status, capacity, bearing"),
+        supabase
+          .from("deliveries")
+          .select("id, request_id, vehicle_id, status, eta_min, route, route_candidates, created_at")
+          .eq("session_id", sessionId),
+        supabase
+          .from("agent_events")
+          .select("id, agent, level, message, meta, created_at")
+          .eq("session_id", sessionId)
+          .order("created_at", { ascending: true })
+          .limit(100),
+        supabase
+          .from("notifications")
+          .select("id, recipient_label, channel, body, status, created_at")
+          .eq("session_id", sessionId)
+          .order("created_at", { ascending: false })
+          .limit(30),
+        supabase
+          .from("relief_requests")
+          .select("id, center_id, item, qty, priority, status, created_at")
+          .eq("session_id", sessionId)
+          .order("priority", { ascending: true }),
+      ]);
+      if (vRes.data && vRes.data.length > 0) setVehicles(vRes.data);
+      if (dRes.data) setDeliveries(dRes.data as DeliveryRoute[]);
+      if (eRes.data) setEvents(eRes.data as AgentEventRow[]);
+      if (nRes.data) setNotifications(nRes.data as NotificationRow[]);
+      if (rRes.data) setRequests(rRes.data as ReliefRequestRow[]);
+    } catch {
+      // non-fatal
+    }
+  }, [sessionId]);
+
   // Prefetch & Realtime
   useEffect(() => {
     if (!sessionId) return;
@@ -170,17 +227,13 @@ export default function MapShell() {
         const supabase = getSupabaseBrowserClient();
         const [wRes, cRes, vRes, hRes, dRes, rRes, wpRes, eRes, nRes] =
           await Promise.all([
-            supabase
-              .from("warehouses")
-              .select("id, name, state, region, lat, lng"),
+            supabase.from("warehouses").select("id, name, state, region, lat, lng"),
             supabase
               .from("relief_centers")
               .select("id, name, state, region, lat, lng, population_affected"),
             supabase
               .from("vehicles")
-              .select(
-                "id, callsign, state, region, lat, lng, status, capacity, bearing"
-              ),
+              .select("id, callsign, state, region, lat, lng, status, capacity, bearing"),
             supabase
               .from("hazards")
               .select("id, region, state, type, severity, geojson, active")
@@ -188,9 +241,7 @@ export default function MapShell() {
               .or(`session_id.is.null,session_id.eq.${sessionId}`),
             supabase
               .from("deliveries")
-              .select(
-                "id, request_id, vehicle_id, status, eta_min, route, route_candidates, created_at"
-              )
+              .select("id, request_id, vehicle_id, status, eta_min, route, route_candidates, created_at")
               .eq("session_id", sessionId),
             supabase
               .from("relief_requests")
@@ -199,9 +250,7 @@ export default function MapShell() {
               .order("priority", { ascending: true }),
             supabase
               .from("weather_points")
-              .select(
-                "id, name, state, region, lat, lng, precipitation, wind_speed, risk_score, updated_at"
-              ),
+              .select("id, name, state, region, lat, lng, precipitation, wind_speed, risk_score, updated_at"),
             supabase
               .from("agent_events")
               .select("id, agent, level, message, meta, created_at")
@@ -350,13 +399,27 @@ export default function MapShell() {
           setNotifications((prev) => [payload.new as NotificationRow, ...prev]);
         }
       )
-      .subscribe();
+      .subscribe((status) => {
+        setRealtimeSubscribed(status === "SUBSCRIBED");
+      });
 
     return () => {
       active = false;
       supabase.removeChannel(channel);
     };
   }, [sessionId, centerId, retryNonce]);
+
+  // Realtime fallback polling: if not SUBSCRIBED or while running without events, poll every 2s
+  useEffect(() => {
+    if (!sessionId) return;
+    if (runState !== "running" && realtimeSubscribed) return;
+    if (runState !== "running") return;
+
+    const timer = setInterval(() => {
+      pollSessionTelemetry();
+    }, 2000);
+    return () => clearInterval(timer);
+  }, [sessionId, runState, realtimeSubscribed, pollSessionTelemetry]);
 
   // Simulation tick while any delivery is en_route
   useEffect(() => {
@@ -375,13 +438,17 @@ export default function MapShell() {
     return () => clearInterval(timer);
   }, [sessionId, deliveries]);
 
+  const busy = runState === "running";
+
   const handleRunDemo = useCallback(async () => {
     if (!sessionId || busy) return;
-    setBusy(true);
+    setRunState("running");
+    setRunError(null);
     setEvents([]);
     setDeliveries([]);
     setRequests([]);
     setNotifications([]);
+    if (logHeight < 110) setLogHeight(170);
 
     const regionMap: Record<DemoScenario, string> = {
       assam_flood: "assam",
@@ -390,20 +457,43 @@ export default function MapShell() {
     };
     setFocusRegion(regionMap[scenario]);
 
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 25_000);
+
     try {
-      await fetch("/api/demo/run", {
+      const res = await fetch("/api/demo/run", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ sessionId, scenario }),
+        signal: controller.signal,
       });
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}));
+        throw new Error(
+          errBody.message || errBody.error || `Request failed (${res.status})`
+        );
+      }
+      await pollSessionTelemetry();
+      setRunState("succeeded");
+    } catch (err) {
+      const msg =
+        err instanceof Error && err.name === "AbortError"
+          ? "Mission timed out after 25 seconds. Please retry."
+          : err instanceof Error
+            ? err.message
+            : "Failed to run demo scenario.";
+      setRunError(msg);
+      setRunState("failed");
+      await pollSessionTelemetry();
     } finally {
-      setBusy(false);
+      clearTimeout(timeoutId);
     }
-  }, [sessionId, busy, scenario]);
+  }, [sessionId, busy, scenario, logHeight, pollSessionTelemetry]);
 
   const handleResetDemo = useCallback(async () => {
     if (!sessionId || busy) return;
-    setBusy(true);
+    setRunState("running");
+    setRunError(null);
     try {
       await fetch("/api/demo/reset", {
         method: "POST",
@@ -414,17 +504,19 @@ export default function MapShell() {
       setDeliveries([]);
       setRequests([]);
       setNotifications([]);
-      setHazards((prev) => prev.filter(() => false));
-    } finally {
-      setBusy(false);
+      setHazards([]);
+      setRunState("idle");
+    } catch {
+      setRunState("failed");
     }
   }, [sessionId, busy]);
 
   const handleInjectHazard = useCallback(async () => {
     if (!sessionId || busy) return;
-    setBusy(true);
+    setRunState("running");
+    setRunError(null);
     try {
-      await fetch("/api/hazards/inject", {
+      const res = await fetch("/api/hazards/inject", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -438,17 +530,22 @@ export default function MapShell() {
           type: "flood",
         }),
       });
+      if (!res.ok) throw new Error("Failed to inject hazard");
       setFocusRegion("assam");
-    } finally {
-      setBusy(false);
+      await pollSessionTelemetry();
+      setRunState("succeeded");
+    } catch (err) {
+      setRunError(err instanceof Error ? err.message : "Hazard inject failed");
+      setRunState("failed");
     }
-  }, [sessionId, busy]);
+  }, [sessionId, busy, pollSessionTelemetry]);
 
   const handleSubmitRequest = useCallback(
     async (e: React.FormEvent) => {
       e.preventDefault();
       if (!sessionId || !centerId || busy) return;
-      setBusy(true);
+      setRunState("running");
+      setRunError(null);
       const selectedCenter = centers.find((c) => c.id === centerId);
       if (selectedCenter) {
         setFocusCoords({
@@ -457,8 +554,10 @@ export default function MapShell() {
           zoom: 8.5,
         });
       }
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 25_000);
       try {
-        await fetch("/api/orchestrate", {
+        const res = await fetch("/api/orchestrate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -468,12 +567,22 @@ export default function MapShell() {
             qty: Number(qty),
             priority: Number(priority),
           }),
+          signal: controller.signal,
         });
+        if (!res.ok) {
+          const errBody = await res.json().catch(() => ({}));
+          throw new Error(errBody.message || errBody.error || "Dispatch failed");
+        }
+        await pollSessionTelemetry();
+        setRunState("succeeded");
+      } catch (err) {
+        setRunError(err instanceof Error ? err.message : "Dispatch failed");
+        setRunState("failed");
       } finally {
-        setBusy(false);
+        clearTimeout(timeoutId);
       }
     },
-    [sessionId, centerId, item, qty, priority, busy, centers]
+    [sessionId, centerId, item, qty, priority, busy, centers, pollSessionTelemetry]
   );
 
   const enRouteCount = vehicles.filter((v) => v.status === "en_route").length;
@@ -510,9 +619,6 @@ export default function MapShell() {
         <AppHeader
           activeAgent={activeAgent}
           busy={busy}
-          hazardsCount={hazards.length}
-          enRouteCount={enRouteCount}
-          kpis={kpis}
           theme={theme}
           onToggleTheme={toggleTheme}
           onReplayIntro={handleReplayIntro}
@@ -521,14 +627,35 @@ export default function MapShell() {
             setLeftOpen(true);
             setMobileTab("dispatch");
           }}
+          onOpenSystemCheck={() => setSystemCheckOpen(true)}
           utcTime={utcTime}
         />
+
+        {/* Accessible Error Toast on Run Failure */}
+        {runError && (
+          <div
+            role="alert"
+            className="bg-[var(--hazard)] text-[var(--hazard-ink)] border-b border-[var(--border)] px-4 py-2 flex items-center justify-between text-xs font-display uppercase shrink-0"
+          >
+            <span className="flex items-center gap-2">
+              <OctagonAlert className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>{runError}</span>
+            </span>
+            <button
+              type="button"
+              onClick={handleRunDemo}
+              className="px-3 py-1 bg-[var(--panel)] text-[var(--ink)] border border-[var(--border)] rounded-[2px] cursor-pointer"
+            >
+              Retry
+            </button>
+          </div>
+        )}
 
         {(usingFallback || loadError || loadingData) && (
           <div
             role="status"
             aria-live="polite"
-            className="bg-[var(--panel-raised)] border-b-2 border-[var(--border)] px-4 py-1.5 flex items-center justify-between text-xs font-mono-tabular shrink-0"
+            className="bg-[var(--panel-raised)] border-b border-[var(--border)] px-4 py-1 flex items-center justify-between text-xs font-mono-tabular shrink-0"
           >
             <span className="font-bold text-[var(--warn)]">
               {loadingData
@@ -555,7 +682,7 @@ export default function MapShell() {
             {leftOpen && (
               <aside
                 aria-label="Operations & Dispatch Controls"
-                className="w-[340px] shrink-0 h-full border-r-2 border-[var(--border)] overflow-hidden"
+                className="w-[320px] shrink-0 h-full border-r border-[var(--border)] overflow-hidden"
               >
                 <LeftRail
                   sessionId={sessionId}
@@ -576,7 +703,7 @@ export default function MapShell() {
                   showRoutes={showRoutes}
                   onToggleRoutes={setShowRoutes}
                   showGuide={showGuide}
-                  onDismissGuide={() => setShowGuide(false)}
+                  onToggleGuide={setShowGuide}
                   busy={busy}
                   onRunDemo={handleRunDemo}
                   onInjectHazard={handleInjectHazard}
@@ -645,12 +772,14 @@ export default function MapShell() {
             {rightOpen && (
               <aside
                 aria-label="Notifications & Fleet Status"
-                className="w-[360px] shrink-0 h-full border-l-2 border-[var(--border)] overflow-hidden"
+                className="w-[340px] shrink-0 h-full border-l border-[var(--border)] overflow-hidden"
               >
                 <RightRail
                   notifications={notifications}
                   vehicles={vehicles}
                   deliveries={deliveries}
+                  kpis={kpis}
+                  enRouteCount={enRouteCount}
                   selectedEntity={selectedEntity}
                   showRoutingReasoning={showRoutingReasoning}
                   onToggleRoutingReasoning={setShowRoutingReasoning}
@@ -719,7 +848,7 @@ export default function MapShell() {
                   showRoutes={showRoutes}
                   onToggleRoutes={setShowRoutes}
                   showGuide={showGuide}
-                  onDismissGuide={() => setShowGuide(false)}
+                  onToggleGuide={setShowGuide}
                   busy={busy}
                   onRunDemo={handleRunDemo}
                   onInjectHazard={handleInjectHazard}
@@ -738,6 +867,8 @@ export default function MapShell() {
                   notifications={notifications}
                   vehicles={vehicles}
                   deliveries={deliveries}
+                  kpis={kpis}
+                  enRouteCount={enRouteCount}
                   selectedEntity={selectedEntity}
                   showRoutingReasoning={showRoutingReasoning}
                   onToggleRoutingReasoning={setShowRoutingReasoning}
@@ -796,6 +927,11 @@ export default function MapShell() {
           vehicles={vehicles}
           hazards={hazards}
           deliveries={deliveries}
+        />
+
+        <SystemCheckModal
+          open={systemCheckOpen}
+          onClose={() => setSystemCheckOpen(false)}
         />
       </div>
     </>

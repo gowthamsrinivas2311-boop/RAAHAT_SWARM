@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { processPendingRequests } from "@/agents/sarathi";
+import { logger } from "@/lib/logger";
 import { SLA_TARGETS_SIM_MIN } from "@/lib/metrics";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { ReliefRequestInputSchema } from "@/lib/schemas";
@@ -31,7 +32,8 @@ export async function POST(req: Request) {
   const { sessionId, centerId, item, qty, priority } = parsed.data;
   const supabase = getSupabaseServerClient();
 
-  const { data: requestRow, error } = await supabase
+  try {
+    const { data: requestRow, error } = await supabase
     .from("relief_requests")
     .insert({
       session_id: sessionId,
@@ -46,8 +48,15 @@ export async function POST(req: Request) {
     .single();
 
   if (error || !requestRow) {
+    await logger.log(
+      sessionId,
+      "SARATHI",
+      "critical",
+      `Failed to create relief request: ${error?.message ?? "unknown"}`,
+      { code: "DB_INSERT_FAILED" }
+    );
     return NextResponse.json(
-      { error: "Failed to create relief request" },
+      { code: "DB_INSERT_FAILED", message: "Failed to create relief request" },
       { status: 500 }
     );
   }
@@ -58,4 +67,14 @@ export async function POST(req: Request) {
     requestId: requestRow.id,
     results,
   });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "Unexpected orchestration error";
+    await logger.log(sessionId, "SARATHI", "critical", `Mission aborted: ${msg}`, {
+      code: "ORCHESTRATION_ERROR",
+    });
+    return NextResponse.json(
+      { code: "ORCHESTRATION_ERROR", message: msg },
+      { status: 500 }
+    );
+  }
 }

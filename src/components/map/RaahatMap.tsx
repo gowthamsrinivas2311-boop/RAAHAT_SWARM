@@ -1,9 +1,14 @@
 "use client";
 
 import React, { useMemo, useState, useCallback, useEffect, useRef } from "react";
-import Map, { ScaleControl, type MapRef } from "react-map-gl/maplibre";
+import Map, {
+  ScaleControl,
+  useControl,
+  type MapRef,
+} from "react-map-gl/maplibre";
 import { setWorkerUrl } from "maplibre-gl";
-import DeckGL from "@deck.gl/react";
+import { MapboxOverlay } from "@deck.gl/mapbox";
+import type { DeckProps } from "@deck.gl/core";
 import {
   ScatterplotLayer,
   PolygonLayer,
@@ -13,6 +18,7 @@ import {
 } from "@deck.gl/layers";
 import Supercluster from "supercluster";
 import * as turf from "@turf/turf";
+import { Check, Table as TableIcon } from "lucide-react";
 import type { LineString, Polygon } from "geojson";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useMapTheme } from "@/hooks/useMapTheme";
@@ -21,6 +27,14 @@ import MapLegend from "./MapLegend";
 
 if (typeof window !== "undefined") {
   setWorkerUrl("/maplibre-gl-worker.mjs");
+}
+
+function DeckGLOverlay(props: DeckProps) {
+  const overlay = useControl<MapboxOverlay>(
+    () => new MapboxOverlay({ interleaved: false })
+  );
+  overlay.setProps(props);
+  return null;
 }
 
 export interface WarehousePoint {
@@ -126,13 +140,10 @@ interface RaahatMapProps {
   onSelectEntity?: (entity: SelectedEntity) => void;
 }
 
-export const INDIA_VIEW_STATE = {
-  longitude: 79.5,
-  latitude: 22.3,
-  zoom: 3.85,
-  pitch: 0,
-  bearing: 0,
-};
+const INDIA_BOUNDS: [[number, number], [number, number]] = [
+  [68.1, 6.7],
+  [97.4, 37.1],
+];
 
 const REGION_CHIPS: Array<{
   id: string;
@@ -141,19 +152,18 @@ const REGION_CHIPS: Array<{
   latitude: number;
   zoom: number;
 }> = [
-  { id: "national", label: "National", longitude: 79.5, latitude: 22.0, zoom: 4.1 },
-  { id: "northeast", label: "Northeast / Assam", longitude: 92.2, latitude: 26.2, zoom: 7.2 },
-  { id: "east", label: "East / Bihar & Odisha", longitude: 86.2, latitude: 22.2, zoom: 6.2 },
-  { id: "south", label: "South / Kerala & TN", longitude: 78.2, latitude: 12.8, zoom: 6.0 },
-  { id: "west", label: "West / MH & Gujarat", longitude: 72.8, latitude: 20.5, zoom: 6.2 },
-  { id: "north", label: "North / UP & Delhi", longitude: 78.5, latitude: 28.5, zoom: 6.2 },
+  { id: "national", label: "National", longitude: 79.5, latitude: 22.0, zoom: 4.0 },
+  { id: "northeast", label: "Northeast", longitude: 92.2, latitude: 26.2, zoom: 7.2 },
+  { id: "east", label: "East", longitude: 86.2, latitude: 22.2, zoom: 6.2 },
+  { id: "south", label: "South", longitude: 78.2, latitude: 12.8, zoom: 6.0 },
+  { id: "west", label: "West", longitude: 72.8, latitude: 20.5, zoom: 6.2 },
+  { id: "north", label: "North", longitude: 78.5, latitude: 28.5, zoom: 6.2 },
 ];
 
 const REGION_VIEW_MAP: Record<
   string,
   { longitude: number; latitude: number; zoom: number }
 > = {
-  national: { longitude: 79.5, latitude: 22.0, zoom: 4.1 },
   northeast: { longitude: 92.0, latitude: 26.25, zoom: 7.5 },
   assam: { longitude: 91.74, latitude: 26.25, zoom: 8.5 },
   east: { longitude: 85.9, latitude: 20.4, zoom: 6.8 },
@@ -191,7 +201,7 @@ function generateHatchSegments(
         }
       }
     } catch {
-      // skip edge geometry
+      // skip
     }
     if (cross) {
       const diag2 = turf.lineString([
@@ -252,13 +262,15 @@ export default function RaahatMap({
   onSelectEntity,
 }: RaahatMapProps) {
   const mapRef = useRef<MapRef | null>(null);
-  const { mapStyle, tokens, applyThemeAndToggles } = useMapTheme(
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const { mapStyle, applyThemeAndToggles } = useMapTheme(
     mapRef,
     theme,
     showRivers
   );
 
-  const [viewState, setViewState] = useState(INDIA_VIEW_STATE);
+  const [mapZoom, setMapZoom] = useState(4);
+  const [minZoom, setMinZoom] = useState(3.2);
   const [activeChip, setActiveChip] = useState("national");
   const [cursorCoords, setCursorCoords] = useState<{
     lat: number;
@@ -271,18 +283,28 @@ export default function RaahatMap({
     subtitle: string;
   } | null>(null);
 
+  const fitIndiaBounds = useCallback(() => {
+    const map = mapRef.current?.getMap();
+    if (!map) return;
+    const reduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    map.fitBounds(INDIA_BOUNDS, {
+      padding: 24,
+      duration: reduced ? 0 : 750,
+    });
+    const fitted = map.getZoom();
+    setMinZoom(Math.max(2.5, Number((fitted - 0.3).toFixed(2))));
+  }, []);
+
   const flyToLocation = useCallback(
     (lng: number, latitude: number, zoom: number) => {
+      const map = mapRef.current?.getMap();
+      if (!map) return;
       const reduced =
         typeof window !== "undefined" &&
         window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      setViewState((prev) => ({
-        ...prev,
-        longitude: lng,
-        latitude,
-        zoom,
-      }));
-      mapRef.current?.getMap()?.flyTo({
+      map.flyTo({
         center: [lng, latitude],
         zoom,
         duration: reduced ? 0 : 850,
@@ -290,6 +312,23 @@ export default function RaahatMap({
     },
     []
   );
+
+  // ResizeObserver: resize map cleanly & keep India fitted on national view
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => {
+      const map = mapRef.current?.getMap();
+      if (!map) return;
+      map.resize();
+      if (activeChip === "national") {
+        map.fitBounds(INDIA_BOUNDS, { padding: 24, duration: 0 });
+        setMinZoom(Math.max(2.5, Number((map.getZoom() - 0.3).toFixed(2))));
+      }
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [activeChip]);
 
   useEffect(() => {
     if (focusRegion && REGION_VIEW_MAP[focusRegion]) {
@@ -301,11 +340,11 @@ export default function RaahatMap({
 
   useEffect(() => {
     if (focusCoords) {
+      setActiveChip("custom");
       flyToLocation(focusCoords.lng, focusCoords.lat, focusCoords.zoom ?? 8.5);
     }
   }, [focusCoords, flyToLocation]);
 
-  // Build supercluster index for depots, centers, and idle vehicles
   const { clusters, unclusteredEnRoute } = useMemo(() => {
     const features: Array<
       GeoJSON.Feature<
@@ -382,20 +421,18 @@ export default function RaahatMap({
       maxZoom: 8,
     });
     index.load(features);
-    const z = Math.floor(viewState.zoom);
+    const z = Math.floor(mapZoom);
     const cls = index.getClusters([64, 5, 100, 39], z);
 
     return { clusters: cls, unclusteredEnRoute: enRouteList };
-  }, [warehouses, centers, vehicles, viewState.zoom]);
+  }, [warehouses, centers, vehicles, mapZoom]);
 
-  // IDW Rain Risk Surface cells
   const rainGridCells = useMemo(() => {
     if (!showRainSurface || weatherPoints.length === 0) return [];
     const cells: Array<{ polygon: [number, number][]; risk: number }> = [];
     const step = 1.6;
     for (let lng = 68; lng <= 96; lng += step) {
       for (let lat = 8; lat <= 35; lat += step) {
-        // Quick India land envelope filter
         if (lat < 10 && (lng < 75 || lng > 81)) continue;
         if (lat > 28 && lng > 89) continue;
         if (lat < 20 && lng > 88) continue;
@@ -426,7 +463,6 @@ export default function RaahatMap({
     return cells;
   }, [showRainSurface, weatherPoints]);
 
-  // Hatch lines + cyclone track for active hazards
   const { floodHatchPaths, cycloneHatchPaths, cycloneTracks, cycloneLabels } =
     useMemo(() => {
       const fPaths: Array<[number, number][]> = [];
@@ -466,7 +502,6 @@ export default function RaahatMap({
       };
     }, [hazards]);
 
-  // Rejected route dashes + X intersections for "Why This Route"
   const { rejectedDashSegments, intersectionPoints } = useMemo(() => {
     const dashes: Array<{ path: [number, number][]; label: string }> = [];
     const hits: Array<{ position: [number, number]; label: string }> = [];
@@ -496,14 +531,12 @@ export default function RaahatMap({
     return { rejectedDashSegments: dashes, intersectionPoints: hits };
   }, [deliveries, showRoutingReasoning]);
 
-  // Weather updated stamp
   const weatherStamp = useMemo(() => {
     if (weatherPoints.length === 0) return "Weather: sample baseline";
     const latest = weatherPoints[0]?.updated_at;
     if (!latest) return "Weather: live grid";
     const d = new Date(latest);
-    const minAgo = Math.max(0, Math.round((Date.now() - d.getTime()) / 60000));
-    return `Weather updated ${d.toISOString().slice(11, 16)} UTC (${minAgo} min ago)`;
+    return `Weather: live, updated ${d.toISOString().slice(11, 16)} UTC`;
   }, [weatherPoints]);
 
   const layers = useMemo(() => {
@@ -619,7 +652,6 @@ export default function RaahatMap({
       const activeDeliveries = deliveries.filter(
         (d) => d.status === "en_route" || d.status === "delivered"
       );
-      // Casing + inner route line
       result.push(
         new PathLayer<DeliveryRoute>({
           id: "routes-casing-layer",
@@ -699,7 +731,6 @@ export default function RaahatMap({
       }
     }
 
-    // Clustered points vs Unclustered IconLayer
     const clusterFeatures = clusters.filter((c) => c.properties?.cluster);
     const singleFeatures = clusters.filter((c) => !c.properties?.cluster);
 
@@ -721,7 +752,7 @@ export default function RaahatMap({
             if (info.object) {
               const [lng, lat] = (info.object as GeoJSON.Feature<GeoJSON.Point>)
                 .geometry.coordinates;
-              flyToLocation(lng, lat, Math.min(9, viewState.zoom + 2.2));
+              flyToLocation(lng, lat, Math.min(9, mapZoom + 2.2));
             }
           },
         }),
@@ -778,7 +809,6 @@ export default function RaahatMap({
             }
           },
         }),
-        // En-route vehicles ALWAYS unclustered
         new IconLayer<VehiclePoint>({
           id: "en-route-vehicles-layer",
           data: unclusteredEnRoute,
@@ -836,18 +866,18 @@ export default function RaahatMap({
     clusters,
     unclusteredEnRoute,
     flyToLocation,
-    viewState.zoom,
+    mapZoom,
     onSelectEntity,
   ]);
 
   return (
     <div className="relative w-full h-full flex flex-col bg-[var(--bg)]">
-      {/* Top Map Toolbar: Region Chips + Layer Toggles + Weather Stamp */}
-      <div className="z-10 bg-[var(--panel)] border-b-2 border-[var(--border)] px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2">
+      {/* Single-Row Map Toolbar */}
+      <div className="z-10 bg-[var(--panel)] border-b border-[var(--border)] px-3 py-1.5 flex items-center justify-between gap-2 overflow-x-auto whitespace-nowrap">
         <div
           role="group"
           aria-label="Region quick navigation"
-          className="flex items-center gap-1 flex-wrap"
+          className="flex items-center gap-1 shrink-0"
         >
           {REGION_CHIPS.map((chip) => {
             const active = activeChip === chip.id;
@@ -857,9 +887,13 @@ export default function RaahatMap({
                 type="button"
                 onClick={() => {
                   setActiveChip(chip.id);
-                  flyToLocation(chip.longitude, chip.latitude, chip.zoom);
+                  if (chip.id === "national") {
+                    fitIndiaBounds();
+                  } else {
+                    flyToLocation(chip.longitude, chip.latitude, chip.zoom);
+                  }
                 }}
-                className={`px-2 py-1 text-[11px] font-display uppercase border-2 border-[var(--border)] rounded-[2px] cursor-pointer ${
+                className={`px-2.5 py-1 text-[11px] font-display uppercase border border-[var(--border)] rounded-[2px] cursor-pointer ${
                   active
                     ? "bg-[var(--accent)] text-[var(--accent-ink)]"
                     : "bg-[var(--panel-raised)] text-[var(--ink)]"
@@ -871,105 +905,104 @@ export default function RaahatMap({
           })}
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="font-mono-tabular text-[11px] text-[var(--ink-muted)]">
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="hidden xl:inline font-mono-tabular text-[11px] text-[var(--ink-muted)]">
             {weatherStamp}
           </span>
-          {onToggleRivers && (
-            <button
-              type="button"
-              aria-pressed={showRivers}
-              onClick={onToggleRivers}
-              className={`px-2 py-1 text-[11px] font-display uppercase border-2 border-[var(--border)] rounded-[2px] cursor-pointer ${
-                showRivers
-                  ? "bg-[var(--accent)] text-[var(--accent-ink)]"
-                  : "bg-[var(--panel-raised)] text-[var(--ink)]"
-              }`}
-            >
-              Rivers
-            </button>
-          )}
-          {onToggleRainSurface && (
-            <button
-              type="button"
-              aria-pressed={showRainSurface}
-              onClick={onToggleRainSurface}
-              className={`px-2 py-1 text-[11px] font-display uppercase border-2 border-[var(--border)] rounded-[2px] cursor-pointer ${
-                showRainSurface
-                  ? "bg-[var(--accent)] text-[var(--accent-ink)]"
-                  : "bg-[var(--panel-raised)] text-[var(--ink)]"
-              }`}
-            >
-              Rain Risk
-            </button>
-          )}
-          {onOpenTable && (
-            <button
-              type="button"
-              onClick={onOpenTable}
-              className="px-2 py-1 text-[11px] btn-secondary"
-            >
-              Table View
-            </button>
-          )}
+
+          {/* Segmented Layer Toggles */}
+          <div className="inline-flex border border-[var(--border)] rounded-[2px] overflow-hidden">
+            {onToggleRivers && (
+              <button
+                type="button"
+                aria-pressed={showRivers}
+                onClick={onToggleRivers}
+                className={`px-2.5 py-1 text-[11px] font-display uppercase flex items-center gap-1 border-r border-[var(--border)] cursor-pointer ${
+                  showRivers
+                    ? "bg-[var(--accent)] text-[var(--accent-ink)]"
+                    : "bg-[var(--panel-raised)] text-[var(--ink)]"
+                }`}
+              >
+                {showRivers && <Check className="w-3 h-3" aria-hidden="true" />}
+                Rivers
+              </button>
+            )}
+            {onToggleRainSurface && (
+              <button
+                type="button"
+                aria-pressed={showRainSurface}
+                onClick={onToggleRainSurface}
+                className={`px-2.5 py-1 text-[11px] font-display uppercase flex items-center gap-1 border-r border-[var(--border)] cursor-pointer ${
+                  showRainSurface
+                    ? "bg-[var(--accent)] text-[var(--accent-ink)]"
+                    : "bg-[var(--panel-raised)] text-[var(--ink)]"
+                }`}
+              >
+                {showRainSurface && <Check className="w-3 h-3" aria-hidden="true" />}
+                Rain Risk
+              </button>
+            )}
+            {onOpenTable && (
+              <button
+                type="button"
+                onClick={onOpenTable}
+                className="px-2.5 py-1 text-[11px] font-display uppercase flex items-center gap-1 bg-[var(--panel-raised)] text-[var(--ink)] cursor-pointer"
+              >
+                <TableIcon className="w-3 h-3" aria-hidden="true" />
+                Table
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* Map Canvas Container */}
-      <div className="relative flex-1 min-h-0 w-full">
+      {/* Single-Camera MapLibre Canvas + MapboxOverlay */}
+      <div
+        ref={containerRef}
+        className="relative flex-1 min-h-0 w-full border-2 border-[var(--border)]"
+      >
         {mapStyle && (
-          <DeckGL
-            viewState={viewState}
-            onViewStateChange={(e) =>
-              setViewState(e.viewState as typeof viewState)
-            }
-            controller={true}
-            layers={layers}
-            style={{ width: "100%", height: "100%" }}
-            onHover={(info) => {
-              if (info.coordinate) {
-                setCursorCoords({
-                  lng: info.coordinate[0],
-                  lat: info.coordinate[1],
-                });
-              }
+          <Map
+            ref={mapRef}
+            initialViewState={{
+              bounds: INDIA_BOUNDS,
+              fitBoundsOptions: { padding: 24 },
             }}
+            mapStyle={mapStyle}
+            reuseMaps
+            minZoom={minZoom}
+            maxBounds={[62, 4, 102, 40]}
+            onLoad={() => {
+              applyThemeAndToggles();
+              fitIndiaBounds();
+            }}
+            onMoveEnd={(e) => setMapZoom(e.viewState.zoom)}
+            onMouseMove={(e) =>
+              setCursorCoords({ lat: e.lngLat.lat, lng: e.lngLat.lng })
+            }
+            style={{ width: "100%", height: "100%" }}
           >
-            <Map
-              ref={mapRef}
-              mapStyle={mapStyle}
-              reuseMaps
-              minZoom={3.6}
-              maxBounds={[62, 4, 102, 40]}
-              onLoad={() => applyThemeAndToggles()}
-              style={{ width: "100%", height: "100%" }}
-            >
-              <ScaleControl position="bottom-left" unit="metric" />
-            </Map>
-          </DeckGL>
+            <DeckGLOverlay layers={layers} />
+            <ScaleControl position="bottom-left" unit="metric" />
+          </Map>
         )}
 
-        {/* Collapsible Map Legend */}
-        <div className="absolute top-3 left-3 z-10">
+        {/* Collapsed-by-default Legend at bottom-left above ScaleControl */}
+        <div className="absolute bottom-12 left-3 z-10">
           <MapLegend />
         </div>
 
         {/* Cursor Lat/Lng Readout */}
         {cursorCoords && (
-          <div className="absolute bottom-3 right-3 z-10 px-2.5 py-1 text-xs font-mono-tabular bg-[var(--panel)] border-2 border-[var(--border)] text-[var(--ink)] rounded-[2px]">
+          <div className="hidden sm:block absolute bottom-3 left-36 z-10 px-2 py-0.5 text-[11px] font-mono-tabular bg-[var(--panel)] border border-[var(--border)] text-[var(--ink)] rounded-[2px]">
             {cursorCoords.lat.toFixed(4)}°N, {cursorCoords.lng.toFixed(4)}°E
           </div>
         )}
 
-        {/* Sample Data UI Footnote (clear of bottom-right attribution & bottom-left scale bar) */}
-        <div className="hidden sm:block absolute bottom-11 left-3 z-10 px-2 py-0.5 text-[10px] font-mono-tabular bg-[var(--panel)]/95 border border-[var(--border)] text-[var(--ink-muted)] rounded-[2px]">
-          Sample data &amp; simulated telemetry
-        </div>
-
         {/* Hover Tooltip */}
         {hoverInfo && (
           <div
-            className="pointer-events-none absolute z-20 px-2.5 py-1.5 bg-[var(--panel)] border-2 border-[var(--border)] text-xs rounded-[2px]"
+            className="pointer-events-none absolute z-20 px-2.5 py-1.5 bg-[var(--panel)] border border-[var(--border)] text-xs rounded-[2px]"
             style={{ left: hoverInfo.x + 12, top: hoverInfo.y + 12 }}
           >
             <div className="font-display text-xs text-[var(--ink)]">

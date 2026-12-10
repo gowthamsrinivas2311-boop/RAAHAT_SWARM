@@ -4,24 +4,22 @@ import React, { useState } from "react";
 import { ChevronDown, ChevronUp, Layers } from "lucide-react";
 
 export default function MapLegend() {
-  const [open, setOpen] = useState(() =>
-    typeof window !== "undefined" ? window.innerWidth >= 640 : true
-  );
+  const [open, setOpen] = useState(false);
 
   return (
     <aside
       aria-label="Map Legend"
-      className="bg-[var(--panel)] text-[var(--ink)] border-2 border-[var(--border)] rounded-[2px] w-60 text-xs"
+      className="bg-[var(--panel)] text-[var(--ink)] border border-[var(--border)] rounded-[2px] text-xs max-w-[240px]"
     >
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="w-full px-2.5 py-1.5 bg-[var(--panel-raised)] border-b border-[var(--border)] flex items-center justify-between font-display uppercase text-[11px] cursor-pointer"
+        className="w-full px-2.5 py-1.5 bg-[var(--panel-raised)] flex items-center justify-between gap-2 font-display uppercase text-[11px] cursor-pointer"
       >
         <span className="flex items-center gap-1.5">
           <Layers className="w-3.5 h-3.5" aria-hidden="true" />
-          MAP LEGEND
+          LEGEND
         </span>
         {open ? (
           <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />

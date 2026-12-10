@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { injectManualHazard } from "@/agents/drishti";
 import { processPendingRequests } from "@/agents/sarathi";
+import { logger } from "@/lib/logger";
 import { SLA_TARGETS_SIM_MIN } from "@/lib/metrics";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { DemoScenarioSchema, SessionIdSchema } from "@/lib/schemas";
@@ -35,7 +36,8 @@ export async function POST(req: Request) {
   const { sessionId, scenario } = parsed.data;
   const supabase = getSupabaseServerClient();
 
-  // 1. Reset current session for clean scenario run
+  try {
+    // 1. Reset current session for clean scenario run
   await Promise.all([
     supabase.from("deliveries").delete().eq("session_id", sessionId),
     supabase.from("relief_requests").delete().eq("session_id", sessionId),
@@ -162,8 +164,15 @@ export async function POST(req: Request) {
 
   const { error } = await supabase.from("relief_requests").insert(requestRows);
   if (error) {
+    await logger.log(
+      sessionId,
+      "SARATHI",
+      "critical",
+      `Failed to create demo requests: ${error.message}`,
+      { code: "DB_INSERT_FAILED" }
+    );
     return NextResponse.json(
-      { error: "Failed to create demo requests" },
+      { code: "DB_INSERT_FAILED", message: "Failed to create demo requests. Ensure Part 2 SQL migration is applied." },
       { status: 500 }
     );
   }
@@ -175,4 +184,14 @@ export async function POST(req: Request) {
     region,
     results,
   });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "Unexpected orchestration error";
+    await logger.log(sessionId, "SARATHI", "critical", `Mission aborted: ${msg}`, {
+      code: "ORCHESTRATION_ERROR",
+    });
+    return NextResponse.json(
+      { code: "ORCHESTRATION_ERROR", message: msg },
+      { status: 500 }
+    );
+  }
 }

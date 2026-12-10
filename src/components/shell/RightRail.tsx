@@ -7,6 +7,7 @@ import type {
   SelectedEntity,
   VehiclePoint,
 } from "@/components/map/RaahatMap";
+import { PERSONS_PER_KIT, type ImpactKpis } from "@/lib/metrics";
 
 export interface NotificationRow {
   id: string;
@@ -21,6 +22,8 @@ interface RightRailProps {
   notifications: NotificationRow[];
   vehicles: VehiclePoint[];
   deliveries: DeliveryRoute[];
+  kpis: ImpactKpis;
+  enRouteCount: number;
   selectedEntity: SelectedEntity | null;
   showRoutingReasoning: boolean;
   onToggleRoutingReasoning: (v: boolean) => void;
@@ -31,6 +34,8 @@ export default function RightRail({
   notifications,
   vehicles,
   deliveries,
+  kpis,
+  enRouteCount,
   selectedEntity,
   showRoutingReasoning,
   onToggleRoutingReasoning,
@@ -47,19 +52,32 @@ export default function RightRail({
   const rejectedList = routeCandidates.filter((c) => c.status === "rejected");
   const chosenCand = routeCandidates.find((c) => c.status === "chosen");
 
+  const kpiTiles = [
+    { label: "KITS DELIVERED", value: String(kpis.kitsDelivered) },
+    {
+      label: "SERVED (EST.)",
+      value: String(kpis.peopleServedEst),
+      title: `Estimated at ${PERSONS_PER_KIT} persons per kit`,
+    },
+    { label: "AVG RESPONSE", value: `${kpis.avgResponseTimeMin}m` },
+    { label: "HAZARDS AVOIDED", value: String(kpis.hazardsAvoided) },
+    { label: "REROUTES", value: String(kpis.reroutes) },
+    { label: "EN ROUTE", value: String(enRouteCount) },
+  ];
+
   return (
     <div className="h-full flex flex-col bg-[var(--panel)] text-[var(--ink)]">
       {/* Rail Header */}
-      <div className="p-3 border-b-2 border-[var(--border)] flex items-center justify-between bg-[var(--panel-raised)]">
-        <span className="font-mono-tabular text-xs uppercase text-[var(--ink-muted)]">
-          DISPATCH FEED &amp; FLEET
+      <div className="px-3 py-2 border-b border-[var(--border)] flex items-center justify-between bg-[var(--panel-raised)]">
+        <span className="font-display text-xs uppercase text-[var(--ink)]">
+          IMPACT &amp; TELEMETRY
         </span>
         {onCollapse && (
           <button
             type="button"
             onClick={onCollapse}
             aria-label="Collapse telemetry rail"
-            className="px-2 py-1 text-xs btn-secondary flex items-center gap-1"
+            className="h-8 px-2 text-xs btn-secondary flex items-center gap-1"
           >
             <PanelRightClose className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Hide</span>
@@ -67,12 +85,32 @@ export default function RightRail({
         )}
       </div>
 
-      {/* Selected Entity / Active Delivery Routing Reasoning Card */}
+      {/* 2x3 IMPACT KPI Grid */}
+      <div className="p-3 border-b border-[var(--border)]">
+        <div className="grid grid-cols-3 gap-2">
+          {kpiTiles.map((t) => (
+            <div
+              key={t.label}
+              title={t.title}
+              className="p-2 bg-[var(--panel-raised)] border border-[var(--border)] rounded-[2px]"
+            >
+              <div className="font-mono-tabular text-lg font-bold leading-tight text-[var(--ink)]">
+                {t.value}
+              </div>
+              <div className="font-display text-[9px] uppercase text-[var(--ink-muted)] mt-0.5">
+                {t.label}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Selected Entity / Why This Route */}
       {(selectedEntity || activeDelivery) && (
-        <div className="p-3 border-b-2 border-[var(--border)] bg-[var(--panel-raised)] space-y-2">
+        <div className="p-3 border-b border-[var(--border)] bg-[var(--panel-raised)] space-y-2">
           {selectedEntity && (
             <div>
-              <div className="font-display text-xs uppercase text-[var(--accent-text)]">
+              <div className="font-display text-[10px] uppercase text-[var(--accent-text)]">
                 SELECTED {selectedEntity.kind.toUpperCase()}
               </div>
               <div className="text-sm font-bold">{selectedEntity.title}</div>
@@ -83,7 +121,7 @@ export default function RightRail({
           )}
 
           {activeDelivery && (
-            <div className="pt-1 border-t border-[var(--border)]/40 space-y-1.5">
+            <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-display text-xs uppercase flex items-center gap-1">
                   <Route className="w-3.5 h-3.5" aria-hidden="true" />
@@ -96,7 +134,7 @@ export default function RightRail({
                     onChange={(e) => onToggleRoutingReasoning(e.target.checked)}
                     className="w-4 h-4 accent-[#FF8A1F]"
                   />
-                  <span>Show routing reasoning</span>
+                  <span>Show reasoning</span>
                 </label>
               </div>
 
@@ -128,39 +166,39 @@ export default function RightRail({
         </div>
       )}
 
-      {/* Tabs: 03 NOTIFICATIONS & 04 FLEET */}
+      {/* Short Non-Wrapping Tabs */}
       <div
         role="tablist"
         aria-label="Telemetry tabs"
-        className="grid grid-cols-2 border-b-2 border-[var(--border)]"
+        className="grid grid-cols-2 border-b border-[var(--border)]"
       >
         <button
           type="button"
           role="tab"
           aria-selected={tab === "notifications"}
           onClick={() => setTab("notifications")}
-          className={`py-2.5 px-2 font-display text-xs uppercase flex items-center justify-center gap-1.5 border-r border-[var(--border)] cursor-pointer ${
+          className={`h-10 px-2 font-display text-xs uppercase whitespace-nowrap flex items-center justify-center gap-1.5 border-r border-[var(--border)] cursor-pointer ${
             tab === "notifications"
               ? "bg-[var(--accent)] text-[var(--accent-ink)]"
               : "bg-[var(--panel-raised)] text-[var(--ink)]"
           }`}
         >
-          <Bell className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>03 NOTIFICATIONS ({notifications.length})</span>
+          <Bell className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          <span>ALERTS {notifications.length}</span>
         </button>
         <button
           type="button"
           role="tab"
           aria-selected={tab === "fleet"}
           onClick={() => setTab("fleet")}
-          className={`py-2.5 px-2 font-display text-xs uppercase flex items-center justify-center gap-1.5 cursor-pointer ${
+          className={`h-10 px-2 font-display text-xs uppercase whitespace-nowrap flex items-center justify-center gap-1.5 cursor-pointer ${
             tab === "fleet"
               ? "bg-[var(--accent)] text-[var(--accent-ink)]"
               : "bg-[var(--panel-raised)] text-[var(--ink)]"
           }`}
         >
-          <Truck className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>04 FLEET ({vehicles.length})</span>
+          <Truck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          <span>FLEET {vehicles.length}</span>
         </button>
       </div>
 
@@ -168,35 +206,32 @@ export default function RightRail({
       <div
         role="tabpanel"
         aria-live="polite"
-        className="flex-1 overflow-y-auto p-3 space-y-2.5"
+        className="flex-1 overflow-y-auto p-3 space-y-2"
       >
         {tab === "notifications" ? (
           notifications.length === 0 ? (
-            <div className="p-3 bg-[var(--panel-raised)] border-2 border-[var(--border)] rounded-[2px] text-sm text-[var(--ink-muted)]">
-              No dispatch notifications yet. Run a scenario or send a relief
-              request.
+            <div className="text-sm text-[var(--ink-muted)]">
+              No dispatch alerts yet.
             </div>
           ) : (
             notifications.map((n) => (
               <article
                 key={n.id}
-                className="p-3 bg-[var(--panel-raised)] border-2 border-[var(--border)] rounded-[2px] space-y-1.5"
+                className="p-2.5 bg-[var(--panel-raised)] border border-[var(--border)] rounded-[2px] space-y-1"
               >
                 <div className="flex items-center justify-between gap-2 text-xs font-mono-tabular">
                   <span className="font-bold text-[var(--ink)]">
                     {n.recipient_label}
                   </span>
                   <span
-                    className="px-1.5 py-0.5 text-[11px] font-display uppercase rounded-[2px]"
+                    className="px-1.5 py-0.5 text-[10px] font-display uppercase rounded-[2px]"
                     style={{
                       backgroundColor:
                         n.status === "delivered" ? "#35D07F" : "#FFD23F",
                       color: "#0B1220",
                     }}
                   >
-                    {n.status === "delivered"
-                      ? "Delivered via Telegram"
-                      : "Preview only"}
+                    {n.status === "delivered" ? "Telegram" : "Preview"}
                   </span>
                 </div>
                 <p className="text-sm text-[var(--ink)]">{n.body}</p>
@@ -204,22 +239,22 @@ export default function RightRail({
             ))
           )
         ) : (
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             {vehicles.map((v) => (
               <div
                 key={v.id}
-                className="p-2.5 bg-[var(--panel-raised)] border-2 border-[var(--border)] rounded-[2px] flex items-center justify-between gap-2"
+                className="p-2 bg-[var(--panel-raised)] border border-[var(--border)] rounded-[2px] flex items-center justify-between gap-2"
               >
                 <div>
-                  <div className="font-display text-sm uppercase text-[var(--ink)]">
+                  <div className="font-display text-xs uppercase text-[var(--ink)]">
                     {v.callsign}
                   </div>
-                  <div className="font-mono-tabular text-xs text-[var(--ink-muted)]">
+                  <div className="font-mono-tabular text-[11px] text-[var(--ink-muted)]">
                     {(v.state ?? v.region).toUpperCase()} · CAP {v.capacity}
                   </div>
                 </div>
                 <span
-                  className="px-2 py-1 text-xs font-display uppercase rounded-[2px]"
+                  className="px-2 py-0.5 text-[11px] font-display uppercase rounded-[2px]"
                   style={{
                     backgroundColor:
                       v.status === "en_route"

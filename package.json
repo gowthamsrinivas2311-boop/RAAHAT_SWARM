@@ -15,6 +15,7 @@
     "@deck.gl/core": "^9.4.2",
     "@deck.gl/geo-layers": "^9.4.2",
     "@deck.gl/layers": "^9.4.2",
+    "@deck.gl/mapbox": "^9.4.2",
     "@deck.gl/react": "^9.4.2",
     "@fontsource-variable/archivo": "^5.3.1",
     "@fontsource/ibm-plex-mono": "^5.3.2",
