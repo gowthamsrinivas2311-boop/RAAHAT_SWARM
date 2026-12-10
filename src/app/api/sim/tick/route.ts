@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import type { LineString } from "geojson";
+import { processPendingRequests } from "@/agents/sarathi";
 import { getServerEnv } from "@/lib/env";
 import { advanceAlongRoute } from "@/lib/geo";
 import { logger } from "@/lib/logger";
@@ -39,7 +40,7 @@ export async function POST(req: Request) {
   let updated = 0;
   for (const del of activeDeliveries ?? []) {
     const etaSec = Math.max(10, (del.eta_min as number) * 60);
-    const step = Math.max(0.05, compression / etaSec);
+    const step = Math.max(0.06, compression / etaSec);
     const nextProgress = Math.min(1, (del.progress as number) + step);
     const pos = advanceAlongRoute(del.route as LineString, nextProgress);
 
@@ -55,7 +56,12 @@ export async function POST(req: Request) {
           .eq("id", del.id),
         supabase
           .from("vehicles")
-          .update({ lat: pos.lat, lng: pos.lng, status: "delivered" })
+          .update({
+            lat: pos.lat,
+            lng: pos.lng,
+            bearing: pos.bearing,
+            status: "delivered",
+          })
           .eq("id", del.vehicle_id),
         supabase
           .from("relief_requests")
@@ -67,7 +73,7 @@ export async function POST(req: Request) {
         "DOOT",
         "info",
         "Delivery arrived at relief center. Vehicle will auto-recycle to idle shortly.",
-        { deliveryId: del.id, vehicleId: del.vehicle_id }
+        { deliveryId: del.id, vehicleId: del.vehicle_id, requestId: del.request_id }
       );
     } else {
       await Promise.all([
@@ -77,21 +83,21 @@ export async function POST(req: Request) {
           .eq("id", del.id),
         supabase
           .from("vehicles")
-          .update({ lat: pos.lat, lng: pos.lng })
+          .update({ lat: pos.lat, lng: pos.lng, bearing: pos.bearing })
           .eq("id", del.vehicle_id),
       ]);
     }
     updated += 1;
   }
 
-  // 2. Auto-recycle vehicles that finished > 8 seconds ago
-  const eightSecAgo = new Date(Date.now() - 8000).toISOString();
+  // 2. Auto-recycle vehicles that finished > 6 seconds ago
+  const sixSecAgo = new Date(Date.now() - 6000).toISOString();
   const { data: completed } = await supabase
     .from("deliveries")
     .select("vehicle_id")
     .eq("session_id", sessionId)
     .eq("status", "delivered")
-    .lt("completed_at", eightSecAgo);
+    .lt("completed_at", sixSecAgo);
 
   if (completed && completed.length > 0) {
     const vehicleIds = completed.map((c) => c.vehicle_id);
@@ -100,6 +106,9 @@ export async function POST(req: Request) {
       .update({ status: "idle", session_id: null })
       .in("id", vehicleIds)
       .eq("status", "delivered");
+
+    // Dispatch any queued pending requests in priority order
+    await processPendingRequests(sessionId);
   }
 
   return NextResponse.json({

@@ -1,0 +1,1401 @@
+{
+  "warehouses": [
+    {
+      "id": "11111111-0000-4000-8000-000000000001",
+      "name": "Guwahati Central Depot",
+      "state": "Assam",
+      "region": "northeast",
+      "lat": 26.1445,
+      "lng": 91.7362
+    },
+    {
+      "id": "11111111-0000-4000-8000-000000000002",
+      "name": "Patna Riverfront Depot",
+      "state": "Bihar",
+      "region": "east",
+      "lat": 25.5941,
+      "lng": 85.1376
+    },
+    {
+      "id": "11111111-0000-4000-8000-000000000003",
+      "name": "Kolkata Dock Logistics Hub",
+      "state": "West Bengal",
+      "region": "east",
+      "lat": 22.5726,
+      "lng": 88.3639
+    },
+    {
+      "id": "11111111-0000-4000-8000-000000000004",
+      "name": "Bhubaneswar Coastal Depot",
+      "state": "Odisha",
+      "region": "east",
+      "lat": 20.2961,
+      "lng": 85.8245
+    },
+    {
+      "id": "11111111-0000-4000-8000-000000000005",
+      "name": "Vijayawada Basin Depot",
+      "state": "Andhra Pradesh",
+      "region": "south",
+      "lat": 16.5062,
+      "lng": 80.648
+    },
+    {
+      "id": "11111111-0000-4000-8000-000000000006",
+      "name": "Hyderabad Deccan Depot",
+      "state": "Telangana",
+      "region": "south",
+      "lat": 17.385,
+      "lng": 78.4867
+    },
+    {
+      "id": "11111111-0000-4000-8000-000000000007",
+      "name": "Chennai Red Hills Depot",
+      "state": "Tamil Nadu",
+      "region": "south",
+      "lat": 13.1912,
+      "lng": 80.1844
+    },
+    {
+      "id": "11111111-0000-4000-8000-000000000008",
+      "name": "Kochi Port Logistics Hub",
+      "state": "Kerala",
+      "region": "south",
+      "lat": 9.9312,
+      "lng": 76.2673
+    },
+    {
+      "id": "11111111-0000-4000-8000-000000000009",
+      "name": "Bengaluru South Depot",
+      "state": "Karnataka",
+      "region": "south",
+      "lat": 12.9716,
+      "lng": 77.5946
+    },
+    {
+      "id": "11111111-0000-4000-8000-000000000010",
+      "name": "Mumbai Harbor Depot",
+      "state": "Maharashtra",
+      "region": "west",
+      "lat": 19.076,
+      "lng": 72.8777
+    },
+    {
+      "id": "11111111-0000-4000-8000-000000000011",
+      "name": "Ahmedabad West Depot",
+      "state": "Gujarat",
+      "region": "west",
+      "lat": 23.0225,
+      "lng": 72.5714
+    },
+    {
+      "id": "11111111-0000-4000-8000-000000000012",
+      "name": "Lucknow Gomti Depot",
+      "state": "Uttar Pradesh",
+      "region": "north",
+      "lat": 26.8467,
+      "lng": 80.9462
+    },
+    {
+      "id": "11111111-0000-4000-8000-000000000013",
+      "name": "Dehradun Valley Depot",
+      "state": "Uttarakhand",
+      "region": "north",
+      "lat": 30.3165,
+      "lng": 78.0322
+    },
+    {
+      "id": "11111111-0000-4000-8000-000000000014",
+      "name": "Delhi NCR Relief Hub",
+      "state": "Delhi",
+      "region": "north",
+      "lat": 28.6139,
+      "lng": 77.209
+    }
+  ],
+  "inventory": [
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000001",
+      "item": "water_kits",
+      "qty": 1200
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000001",
+      "item": "food_packs",
+      "qty": 900
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000001",
+      "item": "medical_kits",
+      "qty": 450
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000001",
+      "item": "blankets",
+      "qty": 600
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000002",
+      "item": "water_kits",
+      "qty": 1400
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000002",
+      "item": "food_packs",
+      "qty": 1100
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000002",
+      "item": "medical_kits",
+      "qty": 300
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000002",
+      "item": "blankets",
+      "qty": 700
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000003",
+      "item": "water_kits",
+      "qty": 1600
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000003",
+      "item": "food_packs",
+      "qty": 1200
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000003",
+      "item": "medical_kits",
+      "qty": 600
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000003",
+      "item": "blankets",
+      "qty": 500
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000004",
+      "item": "water_kits",
+      "qty": 1100
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000004",
+      "item": "food_packs",
+      "qty": 950
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000004",
+      "item": "medical_kits",
+      "qty": 150
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000004",
+      "item": "blankets",
+      "qty": 800
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000005",
+      "item": "water_kits",
+      "qty": 1300
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000005",
+      "item": "food_packs",
+      "qty": 800
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000005",
+      "item": "medical_kits",
+      "qty": 500
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000005",
+      "item": "blankets",
+      "qty": 400
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000006",
+      "item": "water_kits",
+      "qty": 900
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000006",
+      "item": "food_packs",
+      "qty": 1000
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000006",
+      "item": "medical_kits",
+      "qty": 700
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000006",
+      "item": "blankets",
+      "qty": 500
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000007",
+      "item": "water_kits",
+      "qty": 1500
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000007",
+      "item": "food_packs",
+      "qty": 800
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000007",
+      "item": "medical_kits",
+      "qty": 600
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000007",
+      "item": "blankets",
+      "qty": 750
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000008",
+      "item": "water_kits",
+      "qty": 1000
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000008",
+      "item": "food_packs",
+      "qty": 1100
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000008",
+      "item": "medical_kits",
+      "qty": 500
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000008",
+      "item": "blankets",
+      "qty": 400
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000009",
+      "item": "water_kits",
+      "qty": 1200
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000009",
+      "item": "food_packs",
+      "qty": 900
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000009",
+      "item": "medical_kits",
+      "qty": 650
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000009",
+      "item": "blankets",
+      "qty": 550
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000010",
+      "item": "water_kits",
+      "qty": 1800
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000010",
+      "item": "food_packs",
+      "qty": 1400
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000010",
+      "item": "medical_kits",
+      "qty": 800
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000010",
+      "item": "blankets",
+      "qty": 600
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000011",
+      "item": "water_kits",
+      "qty": 1100
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000011",
+      "item": "food_packs",
+      "qty": 950
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000011",
+      "item": "medical_kits",
+      "qty": 400
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000011",
+      "item": "blankets",
+      "qty": 700
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000012",
+      "item": "water_kits",
+      "qty": 1300
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000012",
+      "item": "food_packs",
+      "qty": 1200
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000012",
+      "item": "medical_kits",
+      "qty": 500
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000012",
+      "item": "blankets",
+      "qty": 900
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000013",
+      "item": "water_kits",
+      "qty": 800
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000013",
+      "item": "food_packs",
+      "qty": 700
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000013",
+      "item": "medical_kits",
+      "qty": 350
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000013",
+      "item": "blankets",
+      "qty": 1100
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000014",
+      "item": "water_kits",
+      "qty": 2000
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000014",
+      "item": "food_packs",
+      "qty": 1600
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000014",
+      "item": "medical_kits",
+      "qty": 900
+    },
+    {
+      "warehouse_id": "11111111-0000-4000-8000-000000000014",
+      "item": "blankets",
+      "qty": 1200
+    }
+  ],
+  "relief_centers": [
+    {
+      "id": "22222222-0000-4000-8000-000000000001",
+      "name": "Nalbari Flood Camp",
+      "state": "Assam",
+      "region": "northeast",
+      "lat": 26.4457,
+      "lng": 91.4414,
+      "population_affected": 1850
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000002",
+      "name": "Morigaon Relief Shelter",
+      "state": "Assam",
+      "region": "northeast",
+      "lat": 26.2528,
+      "lng": 92.3408,
+      "population_affected": 2400
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000003",
+      "name": "Barpeta River Camp",
+      "state": "Assam",
+      "region": "northeast",
+      "lat": 26.3229,
+      "lng": 91.0063,
+      "population_affected": 2100
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000004",
+      "name": "Jorhat Valley Shelter",
+      "state": "Assam",
+      "region": "northeast",
+      "lat": 26.7509,
+      "lng": 94.2037,
+      "population_affected": 1750
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000005",
+      "name": "Darbhanga Flood Shelter",
+      "state": "Bihar",
+      "region": "east",
+      "lat": 26.1542,
+      "lng": 85.8918,
+      "population_affected": 3200
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000006",
+      "name": "Muzaffarpur Relief Camp",
+      "state": "Bihar",
+      "region": "east",
+      "lat": 26.1209,
+      "lng": 85.3647,
+      "population_affected": 2700
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000007",
+      "name": "Supaul Kosi Camp",
+      "state": "Bihar",
+      "region": "east",
+      "lat": 26.1235,
+      "lng": 86.6033,
+      "population_affected": 2900
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000008",
+      "name": "Bhagalpur River Shelter",
+      "state": "Bihar",
+      "region": "east",
+      "lat": 25.2425,
+      "lng": 86.9842,
+      "population_affected": 2300
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000009",
+      "name": "Howrah Riverside Camp",
+      "state": "West Bengal",
+      "region": "east",
+      "lat": 22.5958,
+      "lng": 88.2636,
+      "population_affected": 2100
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000010",
+      "name": "Sundarbans Canning Hub",
+      "state": "West Bengal",
+      "region": "east",
+      "lat": 22.3106,
+      "lng": 88.6579,
+      "population_affected": 3400
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000011",
+      "name": "Malda Basin Shelter",
+      "state": "West Bengal",
+      "region": "east",
+      "lat": 25.0108,
+      "lng": 88.1411,
+      "population_affected": 2500
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000012",
+      "name": "Medinipur Coastal Camp",
+      "state": "West Bengal",
+      "region": "east",
+      "lat": 22.4257,
+      "lng": 87.3199,
+      "population_affected": 1900
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000013",
+      "name": "Puri Cyclone Shelter",
+      "state": "Odisha",
+      "region": "east",
+      "lat": 19.8135,
+      "lng": 85.8312,
+      "population_affected": 3100
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000014",
+      "name": "Ganjam Berhampur Camp",
+      "state": "Odisha",
+      "region": "east",
+      "lat": 19.315,
+      "lng": 84.7941,
+      "population_affected": 2800
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000015",
+      "name": "Balasore Coastal Hub",
+      "state": "Odisha",
+      "region": "east",
+      "lat": 21.4934,
+      "lng": 86.9135,
+      "population_affected": 2200
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000016",
+      "name": "Cuttack Delta Shelter",
+      "state": "Odisha",
+      "region": "east",
+      "lat": 20.4625,
+      "lng": 85.883,
+      "population_affected": 2600
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000017",
+      "name": "Guntur Basin Camp",
+      "state": "Andhra Pradesh",
+      "region": "south",
+      "lat": 16.3067,
+      "lng": 80.4365,
+      "population_affected": 1950
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000018",
+      "name": "Kakinada Coastal Shelter",
+      "state": "Andhra Pradesh",
+      "region": "south",
+      "lat": 16.9891,
+      "lng": 82.2475,
+      "population_affected": 2400
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000019",
+      "name": "Nellore Flood Camp",
+      "state": "Andhra Pradesh",
+      "region": "south",
+      "lat": 14.4426,
+      "lng": 79.9865,
+      "population_affected": 2100
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000020",
+      "name": "Rajahmundry Delta Hub",
+      "state": "Andhra Pradesh",
+      "region": "south",
+      "lat": 17.0005,
+      "lng": 81.804,
+      "population_affected": 2300
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000021",
+      "name": "Warangal Relief Shelter",
+      "state": "Telangana",
+      "region": "south",
+      "lat": 17.9689,
+      "lng": 79.5941,
+      "population_affected": 1600
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000022",
+      "name": "Khammam Godavari Camp",
+      "state": "Telangana",
+      "region": "south",
+      "lat": 17.2473,
+      "lng": 80.1514,
+      "population_affected": 1850
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000023",
+      "name": "Nizamabad Basin Hub",
+      "state": "Telangana",
+      "region": "south",
+      "lat": 18.6725,
+      "lng": 78.0941,
+      "population_affected": 1500
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000024",
+      "name": "Nalgonda Relief Camp",
+      "state": "Telangana",
+      "region": "south",
+      "lat": 17.0575,
+      "lng": 79.269,
+      "population_affected": 1400
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000025",
+      "name": "Tambaram Shelter Hub",
+      "state": "Tamil Nadu",
+      "region": "south",
+      "lat": 12.9249,
+      "lng": 80.1,
+      "population_affected": 1950
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000026",
+      "name": "Cuddalore Coastal Camp",
+      "state": "Tamil Nadu",
+      "region": "south",
+      "lat": 11.748,
+      "lng": 79.7714,
+      "population_affected": 2700
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000027",
+      "name": "Nagapattinam Delta Camp",
+      "state": "Tamil Nadu",
+      "region": "south",
+      "lat": 10.7672,
+      "lng": 79.8449,
+      "population_affected": 2500
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000028",
+      "name": "Thoothukudi Harbor Hub",
+      "state": "Tamil Nadu",
+      "region": "south",
+      "lat": 8.7642,
+      "lng": 78.1348,
+      "population_affected": 1900
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000029",
+      "name": "Aluva Riverside Camp",
+      "state": "Kerala",
+      "region": "south",
+      "lat": 10.1004,
+      "lng": 76.357,
+      "population_affected": 1600
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000030",
+      "name": "Kuttanad Alappuzha Center",
+      "state": "Kerala",
+      "region": "south",
+      "lat": 9.4981,
+      "lng": 76.3388,
+      "population_affected": 2300
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000031",
+      "name": "Thrissur Basin Shelter",
+      "state": "Kerala",
+      "region": "south",
+      "lat": 10.5276,
+      "lng": 76.2144,
+      "population_affected": 1750
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000032",
+      "name": "Idukki Highland Camp",
+      "state": "Kerala",
+      "region": "south",
+      "lat": 9.8494,
+      "lng": 76.9809,
+      "population_affected": 1400
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000033",
+      "name": "Mangaluru Coastal Hub",
+      "state": "Karnataka",
+      "region": "south",
+      "lat": 12.9141,
+      "lng": 74.856,
+      "population_affected": 2000
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000034",
+      "name": "Kodagu Hill Shelter",
+      "state": "Karnataka",
+      "region": "south",
+      "lat": 12.3375,
+      "lng": 75.8069,
+      "population_affected": 1300
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000035",
+      "name": "Belagavi Flood Camp",
+      "state": "Karnataka",
+      "region": "south",
+      "lat": 15.8497,
+      "lng": 74.4977,
+      "population_affected": 1900
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000036",
+      "name": "Mysuru South Shelter",
+      "state": "Karnataka",
+      "region": "south",
+      "lat": 12.2958,
+      "lng": 76.6394,
+      "population_affected": 1500
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000037",
+      "name": "Thane Creek Camp",
+      "state": "Maharashtra",
+      "region": "west",
+      "lat": 19.2183,
+      "lng": 72.9781,
+      "population_affected": 2600
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000038",
+      "name": "Kolhapur Basin Shelter",
+      "state": "Maharashtra",
+      "region": "west",
+      "lat": 16.705,
+      "lng": 74.2433,
+      "population_affected": 2200
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000039",
+      "name": "Ratnagiri Coastal Camp",
+      "state": "Maharashtra",
+      "region": "west",
+      "lat": 16.9902,
+      "lng": 73.312,
+      "population_affected": 1800
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000040",
+      "name": "Pune Mula Shelter",
+      "state": "Maharashtra",
+      "region": "west",
+      "lat": 18.5204,
+      "lng": 73.8567,
+      "population_affected": 1700
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000041",
+      "name": "Surat Tapi Shelter",
+      "state": "Gujarat",
+      "region": "west",
+      "lat": 21.1702,
+      "lng": 72.8311,
+      "population_affected": 2400
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000042",
+      "name": "Vadodara Flood Camp",
+      "state": "Gujarat",
+      "region": "west",
+      "lat": 22.3072,
+      "lng": 73.1812,
+      "population_affected": 1950
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000043",
+      "name": "Porbandar Coastal Hub",
+      "state": "Gujarat",
+      "region": "west",
+      "lat": 21.6417,
+      "lng": 69.6293,
+      "population_affected": 2100
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000044",
+      "name": "Bhuj Kutch Shelter",
+      "state": "Gujarat",
+      "region": "west",
+      "lat": 23.242,
+      "lng": 69.6669,
+      "population_affected": 1650
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000045",
+      "name": "Gorakhpur Rapti Camp",
+      "state": "Uttar Pradesh",
+      "region": "north",
+      "lat": 26.7606,
+      "lng": 83.3732,
+      "population_affected": 3100
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000046",
+      "name": "Varanasi Ghat Shelter",
+      "state": "Uttar Pradesh",
+      "region": "north",
+      "lat": 25.3176,
+      "lng": 82.9739,
+      "population_affected": 2500
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000047",
+      "name": "Prayagraj Confluence Camp",
+      "state": "Uttar Pradesh",
+      "region": "north",
+      "lat": 25.4358,
+      "lng": 81.8463,
+      "population_affected": 2700
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000048",
+      "name": "Bahraich Basin Hub",
+      "state": "Uttar Pradesh",
+      "region": "north",
+      "lat": 27.5706,
+      "lng": 81.5977,
+      "population_affected": 2300
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000049",
+      "name": "Haridwar Flood Shelter",
+      "state": "Uttarakhand",
+      "region": "north",
+      "lat": 29.9457,
+      "lng": 78.1642,
+      "population_affected": 1800
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000050",
+      "name": "Rishikesh Valley Camp",
+      "state": "Uttarakhand",
+      "region": "north",
+      "lat": 30.0869,
+      "lng": 78.2676,
+      "population_affected": 1500
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000051",
+      "name": "Chamoli Mountain Hub",
+      "state": "Uttarakhand",
+      "region": "north",
+      "lat": 30.4027,
+      "lng": 79.321,
+      "population_affected": 1200
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000052",
+      "name": "Haldwani Foothill Camp",
+      "state": "Uttarakhand",
+      "region": "north",
+      "lat": 29.2183,
+      "lng": 79.513,
+      "population_affected": 1650
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000053",
+      "name": "Mandi Beas Shelter",
+      "state": "Himachal Pradesh",
+      "region": "north",
+      "lat": 31.7088,
+      "lng": 76.932,
+      "population_affected": 1450
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000054",
+      "name": "Kullu Valley Camp",
+      "state": "Himachal Pradesh",
+      "region": "north",
+      "lat": 31.9579,
+      "lng": 77.1095,
+      "population_affected": 1300
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000055",
+      "name": "Shimla Ridge Relief Hub",
+      "state": "Himachal Pradesh",
+      "region": "north",
+      "lat": 31.1048,
+      "lng": 77.1734,
+      "population_affected": 1400
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000056",
+      "name": "Kangra Basin Shelter",
+      "state": "Himachal Pradesh",
+      "region": "north",
+      "lat": 32.0998,
+      "lng": 76.2691,
+      "population_affected": 1550
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000057",
+      "name": "Yamuna Khadar Camp",
+      "state": "Delhi",
+      "region": "north",
+      "lat": 28.6508,
+      "lng": 77.2674,
+      "population_affected": 2900
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000058",
+      "name": "Shahdara East Shelter",
+      "state": "Delhi",
+      "region": "north",
+      "lat": 28.6731,
+      "lng": 77.2896,
+      "population_affected": 2400
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000059",
+      "name": "Najafgarh Basin Camp",
+      "state": "Delhi",
+      "region": "north",
+      "lat": 28.6092,
+      "lng": 76.9798,
+      "population_affected": 1900
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000060",
+      "name": "Wazirabad River Hub",
+      "state": "Delhi",
+      "region": "north",
+      "lat": 28.7235,
+      "lng": 77.2248,
+      "population_affected": 2100
+    }
+  ],
+  "vehicles": [
+    {
+      "id": "33333333-0000-4000-8000-000000000001",
+      "callsign": "ASM-01",
+      "state": "Assam",
+      "region": "northeast",
+      "lat": 26.1595,
+      "lng": 91.7162,
+      "status": "idle",
+      "capacity": 550,
+      "bearing": 0
+    },
+    {
+      "id": "33333333-0000-4000-8000-000000000002",
+      "callsign": "ASM-02",
+      "state": "Assam",
+      "region": "northeast",
+      "lat": 26.1305,
+      "lng": 91.7582,
+      "status": "idle",
+      "capacity": 850,
+      "bearing": 120
+    },
+    {
+      "id": "33333333-0000-4000-8000-000000000003",
+      "callsign": "BIH-01",
+      "state": "Bihar",
+      "region": "east",
+      "lat": 25.6091,
+      "lng": 85.1176,
+      "status": "idle",
+      "capacity": 550,
+      "bearing": 25
+    },
+    {
+      "id": "33333333-0000-4000-8000-000000000004",
+      "callsign": "BIH-02",
+      "state": "Bihar",
+      "region": "east",
+      "lat": 25.5801,
+      "lng": 85.1596,
+      "status": "idle",
+      "capacity": 850,
+      "bearing": 145
+    },
+    {
+      "id": "33333333-0000-4000-8000-000000000005",
+      "callsign": "WBG-01",
+      "state": "West Bengal",
+      "region": "east",
+      "lat": 22.5876,
+      "lng": 88.3439,
+      "status": "idle",
+      "capacity": 550,
+      "bearing": 50
+    },
+    {
+      "id": "33333333-0000-4000-8000-000000000006",
+      "callsign": "WBG-02",
+      "state": "West Bengal",
+      "region": "east",
+      "lat": 22.5586,
+      "lng": 88.3859,
+      "status": "idle",
+      "capacity": 850,
+      "bearing": 170
+    },
+    {
+      "id": "33333333-0000-4000-8000-000000000007",
+      "callsign": "ODI-01",
+      "state": "Odisha",
+      "region": "east",
+      "lat": 20.3111,
+      "lng": 85.8045,
+      "status": "idle",
+      "capacity": 550,
+      "bearing": 75
+    },
+    {
+      "id": "33333333-0000-4000-8000-000000000008",
+      "callsign": "ODI-02",
+      "state": "Odisha",
+      "region": "east",
+      "lat": 20.2821,
+      "lng": 85.8465,
+      "status": "idle",
+      "capacity": 850,
+      "bearing": 195
+    },
+    {
+      "id": "33333333-0000-4000-8000-000000000009",
+      "callsign": "APR-01",
+      "state": "Andhra Pradesh",
+      "region": "south",
+      "lat": 16.5212,
+      "lng": 80.628,
+      "status": "idle",
+      "capacity": 550,
+      "bearing": 100
+    },
+    {
+      "id": "33333333-0000-4000-8000-000000000010",
+      "callsign": "APR-02",
+      "state": "Andhra Pradesh",
+      "region": "south",
+      "lat": 16.4922,
+      "lng": 80.67,
+      "status": "idle",
+      "capacity": 850,
+      "bearing": 220
+    },
+    {
+      "id": "33333333-0000-4000-8000-000000000011",
+      "callsign": "TEL-01",
+      "state": "Telangana",
+      "region": "south",
+      "lat": 17.4,
+      "lng": 78.4667,
+      "status": "idle",
+      "capacity": 550,
+      "bearing": 125
+    },
+    {
+      "id": "33333333-0000-4000-8000-000000000012",
+      "callsign": "TEL-02",
+      "state": "Telangana",
+      "region": "south",
+      "lat": 17.371,
+      "lng": 78.5087,
+      "status": "idle",
+      "capacity": 850,
+      "bearing": 245
+    },
+    {
+      "id": "33333333-0000-4000-8000-000000000013",
+      "callsign": "TND-01",
+      "state": "Tamil Nadu",
+      "region": "south",
+      "lat": 13.2062,
+      "lng": 80.1644,
+      "status": "idle",
+      "capacity": 550,
+      "bearing": 150
+    },
+    {
+      "id": "33333333-0000-4000-8000-000000000014",
+      "callsign": "TND-02",
+      "state": "Tamil Nadu",
+      "region": "south",
+      "lat": 13.1772,
+      "lng": 80.2064,
+      "status": "idle",
+      "capacity": 850,
+      "bearing": 270
+    },
+    {
+      "id": "33333333-0000-4000-8000-000000000015",
+      "callsign": "KER-01",
+      "state": "Kerala",
+      "region": "south",
+      "lat": 9.9462,
+      "lng": 76.2473,
+      "status": "idle",
+      "capacity": 550,
+      "bearing": 175
+    },
+    {
+      "id": "33333333-0000-4000-8000-000000000016",
+      "callsign": "KER-02",
+      "state": "Kerala",
+      "region": "south",
+      "lat": 9.9172,
+      "lng": 76.2893,
+      "status": "idle",
+      "capacity": 850,
+      "bearing": 295
+    },
+    {
+      "id": "33333333-0000-4000-8000-000000000017",
+      "callsign": "KAR-01",
+      "state": "Karnataka",
+      "region": "south",
+      "lat": 12.9866,
+      "lng": 77.5746,
+      "status": "idle",
+      "capacity": 550,
+      "bearing": 200
+    },
+    {
+      "id": "33333333-0000-4000-8000-000000000018",
+      "callsign": "KAR-02",
+      "state": "Karnataka",
+      "region": "south",
+      "lat": 12.9576,
+      "lng": 77.6166,
+      "status": "idle",
+      "capacity": 850,
+      "bearing": 320
+    },
+    {
+      "id": "33333333-0000-4000-8000-000000000019",
+      "callsign": "MAH-01",
+      "state": "Maharashtra",
+      "region": "west",
+      "lat": 19.091,
+      "lng": 72.8577,
+      "status": "idle",
+      "capacity": 550,
+      "bearing": 225
+    },
+    {
+      "id": "33333333-0000-4000-8000-000000000020",
+      "callsign": "MAH-02",
+      "state": "Maharashtra",
+      "region": "west",
+      "lat": 19.062,
+      "lng": 72.8997,
+      "status": "idle",
+      "capacity": 850,
+      "bearing": 345
+    },
+    {
+      "id": "33333333-0000-4000-8000-000000000021",
+      "callsign": "MAH-03",
+      "state": "Maharashtra",
+      "region": "west",
+      "lat": 19.101,
+      "lng": 72.8897,
+      "status": "idle",
+      "capacity": 1000,
+      "bearing": 105
+    },
+    {
+      "id": "33333333-0000-4000-8000-000000000022",
+      "callsign": "GUJ-01",
+      "state": "Gujarat",
+      "region": "west",
+      "lat": 23.0375,
+      "lng": 72.5514,
+      "status": "idle",
+      "capacity": 550,
+      "bearing": 250
+    },
+    {
+      "id": "33333333-0000-4000-8000-000000000023",
+      "callsign": "GUJ-02",
+      "state": "Gujarat",
+      "region": "west",
+      "lat": 23.0085,
+      "lng": 72.5934,
+      "status": "idle",
+      "capacity": 850,
+      "bearing": 10
+    },
+    {
+      "id": "33333333-0000-4000-8000-000000000024",
+      "callsign": "UPR-01",
+      "state": "Uttar Pradesh",
+      "region": "north",
+      "lat": 26.8617,
+      "lng": 80.9262,
+      "status": "idle",
+      "capacity": 550,
+      "bearing": 275
+    },
+    {
+      "id": "33333333-0000-4000-8000-000000000025",
+      "callsign": "UPR-02",
+      "state": "Uttar Pradesh",
+      "region": "north",
+      "lat": 26.8327,
+      "lng": 80.9682,
+      "status": "idle",
+      "capacity": 850,
+      "bearing": 35
+    },
+    {
+      "id": "33333333-0000-4000-8000-000000000026",
+      "callsign": "UKD-01",
+      "state": "Uttarakhand",
+      "region": "north",
+      "lat": 30.3315,
+      "lng": 78.0122,
+      "status": "idle",
+      "capacity": 550,
+      "bearing": 300
+    },
+    {
+      "id": "33333333-0000-4000-8000-000000000027",
+      "callsign": "UKD-02",
+      "state": "Uttarakhand",
+      "region": "north",
+      "lat": 30.3025,
+      "lng": 78.0542,
+      "status": "idle",
+      "capacity": 850,
+      "bearing": 60
+    },
+    {
+      "id": "33333333-0000-4000-8000-000000000028",
+      "callsign": "DEL-01",
+      "state": "Delhi",
+      "region": "north",
+      "lat": 28.6289,
+      "lng": 77.189,
+      "status": "idle",
+      "capacity": 550,
+      "bearing": 325
+    },
+    {
+      "id": "33333333-0000-4000-8000-000000000029",
+      "callsign": "DEL-02",
+      "state": "Delhi",
+      "region": "north",
+      "lat": 28.5999,
+      "lng": 77.231,
+      "status": "idle",
+      "capacity": 850,
+      "bearing": 85
+    },
+    {
+      "id": "33333333-0000-4000-8000-000000000030",
+      "callsign": "DEL-03",
+      "state": "Delhi",
+      "region": "north",
+      "lat": 28.6389,
+      "lng": 77.221,
+      "status": "idle",
+      "capacity": 1000,
+      "bearing": 205
+    }
+  ],
+  "hazards": [
+    {
+      "id": "44444444-0000-4000-8000-000000000001",
+      "region": "northeast",
+      "state": "Assam",
+      "type": "flood",
+      "severity": 2,
+      "source": "weather",
+      "active": true,
+      "geojson": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              91.65,
+              26.31
+            ],
+            [
+              91.69,
+              26.28
+            ],
+            [
+              91.65,
+              26.25
+            ],
+            [
+              91.61,
+              26.28
+            ],
+            [
+              91.65,
+              26.31
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "id": "44444444-0000-4000-8000-000000000002",
+      "region": "south",
+      "state": "Kerala",
+      "type": "flood",
+      "severity": 2,
+      "source": "weather",
+      "active": true,
+      "geojson": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              76.33,
+              10.05
+            ],
+            [
+              76.37,
+              10.02
+            ],
+            [
+              76.33,
+              9.99
+            ],
+            [
+              76.29,
+              10.02
+            ],
+            [
+              76.33,
+              10.05
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "id": "44444444-0000-4000-8000-000000000003",
+      "region": "east",
+      "state": "Odisha",
+      "type": "cyclone",
+      "severity": 3,
+      "source": "weather",
+      "active": true,
+      "geojson": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              86.4,
+              19.6
+            ],
+            [
+              85.8,
+              19.95
+            ],
+            [
+              85.3,
+              19.7
+            ],
+            [
+              85.6,
+              19.2
+            ],
+            [
+              86.4,
+              19.6
+            ]
+          ]
+        ],
+        "track": [
+          [
+            87.6,
+            18.2
+          ],
+          [
+            86.8,
+            18.9
+          ],
+          [
+            86.1,
+            19.45
+          ],
+          [
+            85.65,
+            19.75
+          ]
+        ],
+        "label": "SAMPLE CYCLONE BAY-01"
+      }
+    }
+  ]
+}

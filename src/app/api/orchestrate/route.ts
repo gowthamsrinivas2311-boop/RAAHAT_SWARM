@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { orchestrateReliefRequest } from "@/agents/sarathi";
+import { processPendingRequests } from "@/agents/sarathi";
+import { SLA_TARGETS_SIM_MIN } from "@/lib/metrics";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { ReliefRequestInputSchema } from "@/lib/schemas";
 import { getSupabaseServerClient } from "@/lib/supabase-server";
@@ -8,7 +9,7 @@ export const maxDuration = 60;
 
 export async function POST(req: Request) {
   const ip = getClientIp(req);
-  if (!checkRateLimit(`orchestrate:${ip}`, 20, 60_000)) {
+  if (!checkRateLimit(`orchestrate:${ip}`, 25, 60_000)) {
     return NextResponse.json({ error: "Rate limit exceeded" }, { status: 429 });
   }
 
@@ -38,6 +39,7 @@ export async function POST(req: Request) {
       item,
       qty,
       priority,
+      sla_minutes: SLA_TARGETS_SIM_MIN[priority] ?? 120,
       status: "pending",
     })
     .select("id")
@@ -50,17 +52,10 @@ export async function POST(req: Request) {
     );
   }
 
-  // Run orchestration (streams progress to agent_events via Realtime)
-  const result = await orchestrateReliefRequest({
-    sessionId,
-    requestId: requestRow.id,
-    centerId,
-    item,
-    qty,
-  });
+  const results = await processPendingRequests(sessionId);
 
   return NextResponse.json({
     requestId: requestRow.id,
-    ...result,
+    results,
   });
 }

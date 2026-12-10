@@ -14,7 +14,7 @@ const OrchestrationPlanSchema = z.object({
 });
 
 export interface OrchestrateResult {
-  status: "dispatched" | "escalated";
+  status: "dispatched" | "queued" | "escalated";
   deliveryId?: string;
   callsign?: string;
   reason: string;
@@ -47,7 +47,7 @@ export async function orchestrateReliefRequest(params: {
       "SARATHI",
       "critical",
       `Relief center ${params.centerId} not found.`,
-      {}
+      { requestId: params.requestId }
     );
     await supabase
       .from("relief_requests")
@@ -56,12 +56,18 @@ export async function orchestrateReliefRequest(params: {
     return { status: "escalated", reason: "Relief center not found." };
   }
 
+  const missionLabel = `${params.qty} ${params.item} → ${center.name}`;
+
   await logger.log(
     params.sessionId,
     "SARATHI",
     "info",
     `Coordinating ${params.qty} ${params.item} for ${center.name} (${(center.region as string).toUpperCase()}).`,
-    { requestId: params.requestId }
+    {
+      requestId: params.requestId,
+      missionLabel,
+      reasoning: `Initiated multi-agent relief pipeline for ${center.name} requesting ${params.qty} ${params.item}.`,
+    }
   );
 
   // 1. DRISHTI: Weather & Hazards
@@ -75,6 +81,8 @@ export async function orchestrateReliefRequest(params: {
     centerRegion: center.region as Region,
     item: params.item,
     qty: params.qty,
+    requestId: params.requestId,
+    missionLabel,
   });
 
   if (candidates.length === 0) {
@@ -86,10 +94,13 @@ export async function orchestrateReliefRequest(params: {
       params.sessionId,
       "SARATHI",
       "critical",
-      `ESCALATION: No warehouse has ${params.qty} ${params.item} available.`,
-      { requestId: params.requestId }
+      `ESCALATION: No depot has ${params.qty} ${params.item} available.`,
+      { requestId: params.requestId, missionLabel }
     );
-    return { status: "escalated", reason: "Insufficient inventory across all warehouses." };
+    return {
+      status: "escalated",
+      reason: "Insufficient inventory across all depots.",
+    };
   }
 
   // 3. MARG: Find safe route with fallback across candidate warehouses
@@ -103,6 +114,8 @@ export async function orchestrateReliefRequest(params: {
       centerLat: center.lat,
       centerLng: center.lng,
       region: center.region as Region,
+      requestId: params.requestId,
+      missionLabel,
     });
 
     if (!safeRoute) {
@@ -110,16 +123,17 @@ export async function orchestrateReliefRequest(params: {
         params.sessionId,
         "SARATHI",
         "warn",
-        `Route from ${wh.name} blocked by hazards; falling back to next warehouse.`,
-        { warehouseId: wh.warehouseId }
+        `Route from ${wh.name} blocked by hazards; falling back to next depot.`,
+        { warehouseId: wh.warehouseId, requestId: params.requestId, missionLabel }
       );
       continue;
     }
 
-    // 4. DOOT: Dispatch vehicle & notify
+    // 4. DOOT: Atomic vehicle claim + dispatch
     const dispatch = await dispatchDelivery({
       sessionId: params.sessionId,
       requestId: params.requestId,
+      missionLabel,
       warehouseId: wh.warehouseId,
       warehouseName: wh.name,
       warehouseLat: wh.lat,
@@ -131,13 +145,32 @@ export async function orchestrateReliefRequest(params: {
       qty: params.qty,
       route: safeRoute.route,
       etaMin: safeRoute.durationMin,
+      routeCandidates: safeRoute.candidates,
       notifier: params.notifier,
     });
+
+    if (dispatch.queued) {
+      await supabase
+        .from("relief_requests")
+        .update({ status: "pending" })
+        .eq("id", params.requestId);
+      await logger.log(
+        params.sessionId,
+        "SARATHI",
+        "warn",
+        `Request queued: ${dispatch.reason ?? "awaiting idle vehicle"}.`,
+        { requestId: params.requestId, missionLabel }
+      );
+      return {
+        status: "queued",
+        reason: dispatch.reason ?? "Queued awaiting idle vehicle.",
+      };
+    }
 
     const { data: summary } = await callGroqWithFallback({
       systemPrompt:
         'You are SARATHI, the relief orchestrator. Return JSON: {"rationale": "<one concise sentence summarizing the dispatch>"}.',
-      userPrompt: `Dispatched ${dispatch.callsign} with ${params.qty} ${params.item} from ${wh.name} to ${center.name} (${safeRoute.distanceKm} km, ETA ${safeRoute.durationMin} min).`,
+      userPrompt: `Dispatched ${dispatch.callsign} with ${params.qty} ${params.item} from ${wh.name} to ${center.name} (${safeRoute.distanceKm} km, ETA ${safeRoute.durationMin} min). ${safeRoute.reasoningSummary}`,
       schema: OrchestrationPlanSchema,
       deterministicFallback: () => ({
         rationale: `Mission active: ${dispatch.callsign} en route from ${wh.name} to ${center.name} (ETA ${safeRoute.durationMin} min).`,
@@ -145,8 +178,11 @@ export async function orchestrateReliefRequest(params: {
     });
 
     await logger.log(params.sessionId, "SARATHI", "info", summary.rationale, {
+      requestId: params.requestId,
+      missionLabel,
       deliveryId: dispatch.deliveryId,
       callsign: dispatch.callsign,
+      reasoning: `${summary.rationale} ${safeRoute.reasoningSummary}`,
     });
 
     return {
@@ -168,11 +204,42 @@ export async function orchestrateReliefRequest(params: {
     "SARATHI",
     "critical",
     `ESCALATION: All routes to ${center.name} are blocked by active hazards. Manual air-drop or boat corridor required.`,
-    { requestId: params.requestId }
+    {
+      requestId: params.requestId,
+      missionLabel,
+      reasoning:
+        "Every candidate depot corridor intersected active flood or cyclone hazard polygons.",
+    }
   );
 
   return {
     status: "escalated",
     reason: "All routes blocked by active hazards.",
   };
+}
+
+export async function processPendingRequests(
+  sessionId: string
+): Promise<OrchestrateResult[]> {
+  const supabase = getSupabaseServerClient();
+  const { data: pending } = await supabase
+    .from("relief_requests")
+    .select("id, center_id, item, qty, priority, created_at")
+    .eq("session_id", sessionId)
+    .eq("status", "pending")
+    .order("priority", { ascending: true })
+    .order("created_at", { ascending: true });
+
+  const results: OrchestrateResult[] = [];
+  for (const req of pending ?? []) {
+    const res = await orchestrateReliefRequest({
+      sessionId,
+      requestId: req.id as string,
+      centerId: req.center_id as string,
+      item: req.item as ReliefItem,
+      qty: req.qty as number,
+    });
+    results.push(res);
+  }
+  return results;
 }

@@ -1,14 +1,26 @@
 import type { LineString, Polygon } from "geojson";
-import { routeIntersectsHazards } from "@/lib/geo";
+import { getRouteHazardIntersection } from "@/lib/geo";
 import { logger } from "@/lib/logger";
 import type { Region } from "@/lib/schemas";
 import { getSupabaseServerClient } from "@/lib/supabase-server";
+
+export interface RouteCandidateRecord {
+  label: string;
+  geometry: LineString;
+  durationMin: number;
+  distanceKm: number;
+  status: "chosen" | "rejected";
+  rejectedByHazardId?: string | null;
+  intersectionPoint?: [number, number] | null;
+}
 
 export interface SafeRouteResult {
   route: LineString;
   durationMin: number;
   distanceKm: number;
   usedFallbackCache: boolean;
+  candidates: RouteCandidateRecord[];
+  reasoningSummary: string;
 }
 
 const osrmCache = new Map<
@@ -16,34 +28,32 @@ const osrmCache = new Map<
   Array<{ geometry: LineString; duration: number; distance: number }>
 >();
 
-// Precomputed fallback routes for each region's demo scenario
-const DEMO_FALLBACK_ROUTES: Record<Region, LineString> = {
-  assam: {
+const DEMO_FALLBACK_ROUTES: Record<string, LineString> = {
+  northeast: {
     type: "LineString",
     coordinates: [
-      [91.705, 26.158],
       [91.7362, 26.1445],
-      [91.62, 26.28],
-      [91.51, 26.37],
+      [91.85, 26.28],
+      [91.72, 26.41],
       [91.4414, 26.4457],
     ],
   },
-  kerala: {
+  south: {
     type: "LineString",
     coordinates: [
-      [76.29, 9.965],
       [76.2673, 9.9312],
-      [76.31, 10.02],
-      [76.357, 10.1004],
+      [76.42, 9.85],
+      [76.45, 9.62],
+      [76.3388, 9.4981],
     ],
   },
-  tamil_nadu: {
+  east: {
     type: "LineString",
     coordinates: [
-      [80.21, 13.14],
-      [80.1844, 13.1912],
-      [80.14, 13.05],
-      [80.1, 12.9249],
+      [85.8245, 20.2961],
+      [85.45, 20.1],
+      [85.05, 19.75],
+      [84.7941, 19.315],
     ],
   },
 };
@@ -57,21 +67,25 @@ export async function findSafeRoute(params: {
   centerLat: number;
   centerLng: number;
   region: Region;
+  requestId?: string;
+  missionLabel?: string;
 }): Promise<SafeRouteResult | null> {
   const supabase = getSupabaseServerClient();
 
   const { data: hazardsData } = await supabase
     .from("hazards")
-    .select("geojson, active")
+    .select("id, type, geojson, active")
     .eq("active", true)
     .or(`session_id.is.null,session_id.eq.${params.sessionId}`);
 
   const activeHazards = (hazardsData ?? []) as Array<{
+    id: string;
+    type: string;
     geojson: Polygon;
     active: boolean;
   }>;
 
-  const coordsKey = `${params.vehicleLng.toFixed(3)},${params.vehicleLat.toFixed(3)};${params.warehouseLng.toFixed(3)},${params.warehouseLat.toFixed(3)};${params.centerLng.toFixed(3)},${params.centerLat.toFixed(3)}`;
+  const coordsKey = `${params.warehouseLng.toFixed(3)},${params.warehouseLat.toFixed(3)};${params.centerLng.toFixed(3)},${params.centerLat.toFixed(3)}`;
 
   let routes = osrmCache.get(coordsKey);
   if (!routes) {
@@ -92,59 +106,126 @@ export async function findSafeRoute(params: {
         }
       }
     } catch {
-      // OSRM unreachable; will check fallback
+      // OSRM unreachable; will use regional fallback
     }
   }
 
-  if (routes && routes.length > 0) {
-    const sorted = [...routes].sort((a, b) => a.duration - b.duration);
-    for (const candidate of sorted) {
-      if (!routeIntersectsHazards(candidate.geometry, activeHazards)) {
-        const durationMin = Math.round((candidate.duration / 60) * 10) / 10;
-        const distanceKm = Math.round((candidate.distance / 1000) * 10) / 10;
-        await logger.log(
-          params.sessionId,
-          "MARG",
-          "info",
-          `Safe route locked (${distanceKm} km, ~${durationMin} min), clearing ${activeHazards.length} active hazard(s).`,
-          { distanceKm, durationMin }
-        );
-        return {
-          route: candidate.geometry,
-          durationMin,
-          distanceKm,
-          usedFallbackCache: false,
-        };
-      }
-    }
+  const candidateList: Array<{
+    label: string;
+    geometry: LineString;
+    durationMin: number;
+    distanceKm: number;
+  }> = (routes ?? [])
+    .slice()
+    .sort((a, b) => a.duration - b.duration)
+    .map((r, i) => ({
+      label: `Route ${String.fromCharCode(65 + i)}`,
+      geometry: r.geometry,
+      durationMin: Math.round((r.duration / 60) * 10) / 10,
+      distanceKm: Math.round((r.distance / 1000) * 10) / 10,
+    }));
 
-    await logger.log(
-      params.sessionId,
-      "MARG",
-      "warn",
-      `All ${sorted.length} OSRM route(s) intersect active hazards.`,
-      { hazardCount: activeHazards.length }
-    );
-    return null;
+  // Also append regional detour candidate if available so MARG can route around hazards
+  const regionalKey =
+    params.region in DEMO_FALLBACK_ROUTES ? params.region : "northeast";
+  const regionalDetour: LineString = {
+    type: "LineString",
+    coordinates: [
+      [params.warehouseLng, params.warehouseLat],
+      ...DEMO_FALLBACK_ROUTES[regionalKey].coordinates.slice(1, -1),
+      [params.centerLng, params.centerLat],
+    ],
+  };
+
+  if (candidateList.length === 0) {
+    candidateList.push({
+      label: "Route A (Regional)",
+      geometry: regionalDetour,
+      durationMin: 42,
+      distanceKm: 34,
+    });
+  } else if (candidateList.length === 1) {
+    // Provide a secondary detour candidate in case primary hits hazard
+    const baseDur = candidateList[0].durationMin;
+    candidateList.push({
+      label: "Route B (Detour)",
+      geometry: regionalDetour,
+      durationMin: Math.round((baseDur + 11) * 10) / 10,
+      distanceKm: Math.round((candidateList[0].distanceKm + 9.5) * 10) / 10,
+    });
   }
 
-  // Fallback to precomputed route if OSRM failed
-  const fallbackRoute = DEMO_FALLBACK_ROUTES[params.region];
-  if (!routeIntersectsHazards(fallbackRoute, activeHazards)) {
-    await logger.log(
-      params.sessionId,
-      "MARG",
-      "warn",
-      `OSRM unavailable; using cached regional corridor for ${params.region.toUpperCase()}.`,
-      { usedFallbackCache: true }
-    );
+  const evaluated: RouteCandidateRecord[] = [];
+  let chosen: RouteCandidateRecord | null = null;
+
+  for (const cand of candidateList) {
+    const hit = getRouteHazardIntersection(cand.geometry, activeHazards);
+    if (hit) {
+      evaluated.push({
+        ...cand,
+        status: "rejected",
+        rejectedByHazardId: hit.hazardId,
+        intersectionPoint: hit.point,
+      });
+    } else if (!chosen) {
+      chosen = {
+        ...cand,
+        status: "chosen",
+        rejectedByHazardId: null,
+        intersectionPoint: null,
+      };
+      evaluated.push(chosen);
+    }
+  }
+
+  if (chosen) {
+    const rejectedParts = evaluated
+      .filter((c) => c.status === "rejected")
+      .map(
+        (c) =>
+          `${c.label} rejected: crosses hazard ${String(c.rejectedByHazardId).slice(0, 6)}`
+      );
+    const deltaMin =
+      evaluated[0] && evaluated[0].status === "rejected"
+        ? ` (+${Math.max(1, Math.round(chosen.durationMin - evaluated[0].durationMin))} min)`
+        : "";
+    const reasoningSummary =
+      rejectedParts.length > 0
+        ? `${rejectedParts.join("; ")}. ${chosen.label} chosen${deltaMin}.`
+        : `${chosen.label} chosen (${chosen.distanceKm} km, ~${chosen.durationMin} min), clear of ${activeHazards.length} hazard(s).`;
+
+    await logger.log(params.sessionId, "MARG", "info", reasoningSummary, {
+      distanceKm: chosen.distanceKm,
+      durationMin: chosen.durationMin,
+      rejectedCount: rejectedParts.length,
+      requestId: params.requestId,
+      missionLabel: params.missionLabel,
+      reasoning: reasoningSummary,
+    });
+
     return {
-      route: fallbackRoute,
-      durationMin: 35,
-      distanceKm: 28,
-      usedFallbackCache: true,
+      route: chosen.geometry,
+      durationMin: chosen.durationMin,
+      distanceKm: chosen.distanceKm,
+      usedFallbackCache: (routes?.length ?? 0) === 0,
+      candidates: evaluated,
+      reasoningSummary,
     };
   }
 
+  await logger.log(
+    params.sessionId,
+    "MARG",
+    "warn",
+    `All ${evaluated.length} route candidate(s) intersect active hazards.`,
+    {
+      hazardCount: activeHazards.length,
+      requestId: params.requestId,
+      missionLabel: params.missionLabel,
+      reasoning: evaluated
+        .map((c) => `${c.label} hit hazard ${String(c.rejectedByHazardId).slice(0, 6)}`)
+        .join("; "),
+    }
+  );
   return null;
 }

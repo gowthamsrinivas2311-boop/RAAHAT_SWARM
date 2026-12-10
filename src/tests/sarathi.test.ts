@@ -52,6 +52,7 @@ describe("SARATHI orchestration", () => {
       {
         warehouseId: "wh-1",
         name: "Guwahati Central Depot",
+        state: "Assam",
         region: "assam",
         lat: 26.1445,
         lng: 91.7362,
@@ -72,6 +73,8 @@ describe("SARATHI orchestration", () => {
       durationMin: 40,
       distanceKm: 45,
       usedFallbackCache: false,
+      candidates: [],
+      reasoningSummary: "Route A chosen",
     });
     vi.spyOn(doot, "dispatchDelivery").mockResolvedValue({
       deliveryId: "del-1",
@@ -97,6 +100,7 @@ describe("SARATHI orchestration", () => {
       {
         warehouseId: "wh-1",
         name: "Guwahati Central Depot",
+        state: "Assam",
         region: "assam",
         lat: 26.1445,
         lng: 91.7362,
@@ -108,6 +112,7 @@ describe("SARATHI orchestration", () => {
       {
         warehouseId: "wh-2",
         name: "Chennai Red Hills Depot",
+        state: "Tamil Nadu",
         region: "tamil_nadu",
         lat: 13.1912,
         lng: 80.1844,
@@ -132,6 +137,8 @@ describe("SARATHI orchestration", () => {
         durationMin: 1200,
         distanceKm: 1800,
         usedFallbackCache: false,
+        candidates: [],
+        reasoningSummary: "Route B chosen",
       });
 
     vi.spyOn(doot, "dispatchDelivery").mockResolvedValue({
@@ -159,6 +166,7 @@ describe("SARATHI orchestration", () => {
       {
         warehouseId: "wh-1",
         name: "Guwahati Central Depot",
+        state: "Assam",
         region: "assam",
         lat: 26.1445,
         lng: 91.7362,

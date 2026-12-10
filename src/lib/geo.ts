@@ -13,19 +13,49 @@ export function createHazardPolygon(
   return circle.geometry;
 }
 
+export function createCycloneCone(
+  track: Array<[number, number]>,
+  radiusKm = 45
+): Polygon & { track: Array<[number, number]> } {
+  const line = turf.lineString(track);
+  const buffered = turf.buffer(line, radiusKm, { units: "kilometers" });
+  const geom = buffered?.geometry as Polygon;
+  return {
+    type: "Polygon",
+    coordinates: geom.coordinates,
+    track,
+  };
+}
+
 export function routeIntersectsHazards(
   route: LineString,
-  hazards: Array<{ geojson: Polygon; active?: boolean }>
+  hazards: Array<{ id?: string; geojson: Polygon; active?: boolean }>
 ): boolean {
+  return getRouteHazardIntersection(route, hazards) !== null;
+}
+
+export function getRouteHazardIntersection(
+  route: LineString,
+  hazards: Array<{ id?: string; geojson: Polygon; active?: boolean }>
+): { hazardId: string; point: [number, number] } | null {
   const routeFeature: Feature<LineString> = turf.lineString(route.coordinates);
   for (const h of hazards) {
     if (h.active === false) continue;
     const polyFeature: Feature<Polygon> = turf.polygon(h.geojson.coordinates);
     if (turf.booleanIntersects(routeFeature, polyFeature)) {
-      return true;
+      const pts = turf.lineIntersect(routeFeature, turf.polygonToLine(polyFeature));
+      const firstCoord = pts.features[0]?.geometry?.coordinates;
+      const fallbackCoord = turf.centroid(polyFeature).geometry.coordinates;
+      return {
+        hazardId: h.id ?? "hazard",
+        point: [
+          (firstCoord?.[0] ?? fallbackCoord[0]) as number,
+          (firstCoord?.[1] ?? fallbackCoord[1]) as number,
+        ],
+      };
     }
   }
-  return false;
+  return null;
 }
 
 export function haversineDistanceKm(
@@ -80,11 +110,17 @@ export function findNearestVehicle(
 export function advanceAlongRoute(
   route: LineString,
   progress: number
-): { lat: number; lng: number } {
+): { lat: number; lng: number; bearing: number } {
   const clamped = Math.max(0, Math.min(1, progress));
   const line = turf.lineString(route.coordinates);
   const totalKm = turf.length(line, { units: "kilometers" });
   const pt = turf.along(line, totalKm * clamped, { units: "kilometers" });
+  const nextPt = turf.along(
+    line,
+    Math.min(totalKm, totalKm * Math.min(1, clamped + 0.02)),
+    { units: "kilometers" }
+  );
+  const bearing = turf.bearing(pt, nextPt);
   const [lng, lat] = pt.geometry.coordinates;
-  return { lat, lng };
+  return { lat, lng, bearing: (bearing + 360) % 360 };
 }
