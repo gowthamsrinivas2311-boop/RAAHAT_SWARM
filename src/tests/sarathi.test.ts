@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { z } from "zod";
-import { callGroqWithFallback } from "@/lib/groq";
+import { generateJson } from "@/lib/llm";
 import { orchestrateReliefRequest } from "@/agents/sarathi";
 import * as drishti from "@/agents/drishti";
 import * as bhandar from "@/agents/bhandar";
@@ -189,8 +189,8 @@ describe("SARATHI orchestration", () => {
     expect(res.status).toBe("escalated");
   });
 
-  it("falls back to deterministic output when Groq is unavailable", async () => {
-    const res = await callGroqWithFallback({
+  it("falls back to deterministic output when Gemini is unavailable", async () => {
+    const res = await generateJson({
       systemPrompt: "Return JSON",
       userPrompt: "Test",
       schema: z.object({ ok: z.boolean() }),

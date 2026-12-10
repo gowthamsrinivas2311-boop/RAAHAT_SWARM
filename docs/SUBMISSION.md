@@ -15,4 +15,4 @@
 3. Run the demo or send `/request` in Telegram to receive live dispatch alerts with location pins and `Accept` / `Delivered` buttons.
 
 ## Stack
-Next.js (App Router, TypeScript), Tailwind CSS, Supabase (Postgres, Realtime, RLS), Groq SDK, MapLibre GL + deck.gl, Turf.js, OSRM, Open-Meteo, Telegram Bot API, Vitest.
+Next.js (App Router, TypeScript), Tailwind CSS, Supabase (Postgres, Realtime, RLS), Google Gen AI SDK, MapLibre GL + deck.gl, Turf.js, OSRM, Open-Meteo, Telegram Bot API, Vitest.

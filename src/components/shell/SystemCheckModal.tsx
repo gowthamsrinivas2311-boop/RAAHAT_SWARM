@@ -8,7 +8,7 @@ interface HealthReport {
   database: boolean;
   tablesAndColumns: boolean;
   realtime: boolean;
-  groq: boolean;
+  gemini: boolean;
   openMeteo: boolean;
   osrm: boolean;
 }
@@ -50,7 +50,7 @@ export default function SystemCheckModal({
     { key: "database", label: "Supabase database reachable" },
     { key: "tablesAndColumns", label: "Part 2 tables & columns applied" },
     { key: "realtime", label: "Realtime configuration" },
-    { key: "groq", label: "Groq API key present" },
+    { key: "gemini", label: "Gemini API key present" },
     { key: "openMeteo", label: "Open-Meteo weather API reachable" },
     { key: "osrm", label: "OSRM routing API reachable" },
   ];

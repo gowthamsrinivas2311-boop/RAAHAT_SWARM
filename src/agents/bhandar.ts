@@ -1,5 +1,6 @@
 import { getServerEnv } from "@/lib/env";
 import { haversineDistanceKm } from "@/lib/geo";
+import { generateText } from "@/lib/llm";
 import { logger } from "@/lib/logger";
 import type { Region, ReliefItem } from "@/lib/schemas";
 import { getSupabaseServerClient } from "@/lib/supabase-server";
@@ -104,6 +105,14 @@ export async function findCandidateWarehouses(params: {
     );
   } else {
     const top = candidates[0];
+    const explanation = await generateText({
+      systemPrompt: "You are BHANDAR, the relief inventory agent. Give one concise operational sentence.",
+      userPrompt: `Ranked ${candidates.length} depots. Primary ${top.name}, ${top.distanceKm} km away, with ${top.availableQty} ${params.item}.`,
+      deterministicFallback: () => top.reason,
+      sessionId: params.sessionId,
+      maxOutputTokens: 80,
+    });
+    const reasoning = `${explanation.data} ${explanation.usedFallback ? "(rule-based)" : "(Gemini reasoning)"}`;
     await logger.log(
       params.sessionId,
       "BHANDAR",
@@ -114,7 +123,7 @@ export async function findCandidateWarehouses(params: {
         count: candidates.length,
         requestId: params.requestId,
         missionLabel: params.missionLabel,
-        reasoning: top.reason,
+        reasoning,
       }
     );
   }

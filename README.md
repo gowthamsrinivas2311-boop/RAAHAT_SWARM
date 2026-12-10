@@ -51,7 +51,7 @@ flowchart LR
 ## Setup & Environment Variables
 Copy `.env.example` to `.env.local` and configure:
 - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`
-- `GROQ_API_KEY`, `GROQ_MODEL`, `GROQ_FALLBACK_MODEL`
+- `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL`
 - `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `NEXT_PUBLIC_TELEGRAM_BOT_USERNAME`
 
 Run `supabase/migrations/001_initial_schema.sql`, `supabase/migrations/002_part2_schema.sql`, and `supabase/seed.sql` in your Supabase SQL Editor (or run `npm run seed:apply`).
@@ -62,7 +62,7 @@ npm test
 ```
 
 ## Real vs. Simulated
-- **Real**: Live weather telemetry (50-pt Open-Meteo), real road routing (OSRM), geospatial intersection & cyclone cone buffering (`@turf/turf`), live LLM reasoning (Groq), Postgres/Realtime sync + atomic vehicle/inventory RPCs (Supabase), Telegram Bot API alerts, and browser GPS on `/driver`.
+- **Real**: Live weather telemetry (50-pt Open-Meteo), real road routing (OSRM), geospatial intersection & cyclone cone buffering (`@turf/turf`), live LLM reasoning (Google Gemini), Postgres/Realtime sync + atomic vehicle/inventory RPCs (Supabase), Telegram Bot API alerts, and browser GPS on `/driver`.
 - **Simulated**: Vehicle progress along routes (`/api/sim/tick` with `SIM_TIME_COMPRESSION=12`), SLA countdown timers in simulated minutes, people-served estimate (`4 persons/kit`), and scenario hazard injections (`Assam Flood`, `Kerala Flood`, `Odisha Cyclone` sample track).
 
 ## Known Limitations

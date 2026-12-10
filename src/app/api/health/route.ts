@@ -9,7 +9,7 @@ export async function GET() {
       env.NEXT_PUBLIC_SUPABASE_ANON_KEY &&
       env.SUPABASE_SERVICE_ROLE_KEY
   );
-  const groqKeyPresent = Boolean(env.GROQ_API_KEY);
+  const geminiKeyPresent = Boolean(env.GEMINI_API_KEY);
 
   let databaseReachable = false;
   let tablesAndColumnsOk = false;
@@ -66,7 +66,7 @@ export async function GET() {
     database: databaseReachable,
     tablesAndColumns: tablesAndColumnsOk,
     realtime: realtimeOk,
-    groq: groqKeyPresent,
+    gemini: geminiKeyPresent,
     openMeteo: openMeteoReachable,
     osrm: osrmReachable,
   });

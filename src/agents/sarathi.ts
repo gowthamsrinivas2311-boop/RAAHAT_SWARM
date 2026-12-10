@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { callGroqWithFallback } from "@/lib/groq";
+import { generateJson } from "@/lib/llm";
 import { logger } from "@/lib/logger";
 import type { Notifier } from "@/lib/notifier";
 import type { Region, ReliefItem } from "@/lib/schemas";
@@ -167,7 +167,7 @@ export async function orchestrateReliefRequest(params: {
       };
     }
 
-    const { data: summary } = await callGroqWithFallback({
+    const { data: summary, usedFallback } = await generateJson({
       systemPrompt:
         'You are SARATHI, the relief orchestrator. Return JSON: {"rationale": "<one concise sentence summarizing the dispatch>"}.',
       userPrompt: `Dispatched ${dispatch.callsign} with ${params.qty} ${params.item} from ${wh.name} to ${center.name} (${safeRoute.distanceKm} km, ETA ${safeRoute.durationMin} min). ${safeRoute.reasoningSummary}`,
@@ -177,19 +177,20 @@ export async function orchestrateReliefRequest(params: {
       }),
     });
 
-    await logger.log(params.sessionId, "SARATHI", "info", summary.rationale, {
+    const rationale = `${summary.rationale} ${usedFallback ? "(rule-based)" : "(Gemini reasoning)"}`;
+    await logger.log(params.sessionId, "SARATHI", "info", rationale, {
       requestId: params.requestId,
       missionLabel,
       deliveryId: dispatch.deliveryId,
       callsign: dispatch.callsign,
-      reasoning: `${summary.rationale} ${safeRoute.reasoningSummary}`,
+      reasoning: `${rationale} ${safeRoute.reasoningSummary}`,
     });
 
     return {
       status: "dispatched",
       deliveryId: dispatch.deliveryId,
       callsign: dispatch.callsign,
-      reason: summary.rationale,
+      reason: rationale,
     };
   }
 

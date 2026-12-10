@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { createCycloneCone, createHazardPolygon } from "@/lib/geo";
-import { callGroqWithFallback } from "@/lib/groq";
+import { generateJson } from "@/lib/llm";
 import { logger } from "@/lib/logger";
 import type { Region } from "@/lib/schemas";
 import { getSupabaseServerClient } from "@/lib/supabase-server";
@@ -186,7 +186,7 @@ export async function refreshWeatherHazards(
     await supabase.from("hazards").insert(rows);
   }
 
-  const { data: assessment } = await callGroqWithFallback({
+  const { data: assessment, usedFallback } = await generateJson({
     systemPrompt:
       'You are DRISHTI, a disaster weather monitor. Return JSON: {"summary": "<one concise sentence>"}.',
     userPrompt: `Monitored ${INDIA_MONITOR_POINTS.length} points across India. Flagged ${flagged.length} severe weather zones: ${flagged.map((f) => `${f.point.name} (${f.precip}mm, ${f.wind}km/h)`).join(", ") || "none"}.`,
@@ -199,16 +199,17 @@ export async function refreshWeatherHazards(
     }),
   });
 
-  await logger.log(sessionId, "DRISHTI", "info", assessment.summary, {
+  const assessmentSummary = `${assessment.summary} ${usedFallback ? "(rule-based)" : "(Gemini reasoning)"}`;
+  await logger.log(sessionId, "DRISHTI", "info", assessmentSummary, {
     pointsMonitored: INDIA_MONITOR_POINTS.length,
     hazardsCreated: flagged.length,
-    reasoning: assessment.summary,
+    reasoning: assessmentSummary,
   });
 
   return {
     refreshed: true,
     hazardsCreated: flagged.length,
-    summary: assessment.summary,
+    summary: assessmentSummary,
   };
 }
 

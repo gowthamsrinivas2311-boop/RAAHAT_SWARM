@@ -1,5 +1,6 @@
 import type { LineString, Polygon } from "geojson";
 import { getRouteHazardIntersection } from "@/lib/geo";
+import { generateText } from "@/lib/llm";
 import { logger } from "@/lib/logger";
 import type { Region } from "@/lib/schemas";
 import { getSupabaseServerClient } from "@/lib/supabase-server";
@@ -194,13 +195,21 @@ export async function findSafeRoute(params: {
         ? `${rejectedParts.join("; ")}. ${chosen.label} chosen${deltaMin}.`
         : `${chosen.label} chosen (${chosen.distanceKm} km, ~${chosen.durationMin} min), clear of ${activeHazards.length} hazard(s).`;
 
+    const explanation = await generateText({
+      systemPrompt: "You are MARG, the safe-routing agent. Give one concise operational sentence.",
+      userPrompt: reasoningSummary,
+      deterministicFallback: () => reasoningSummary,
+      sessionId: params.sessionId,
+      maxOutputTokens: 80,
+    });
+    const routeReasoning = `${explanation.data} ${explanation.usedFallback ? "(rule-based)" : "(Gemini reasoning)"}`;
     await logger.log(params.sessionId, "MARG", "info", reasoningSummary, {
       distanceKm: chosen.distanceKm,
       durationMin: chosen.durationMin,
       rejectedCount: rejectedParts.length,
       requestId: params.requestId,
       missionLabel: params.missionLabel,
-      reasoning: reasoningSummary,
+      reasoning: routeReasoning,
     });
 
     return {
