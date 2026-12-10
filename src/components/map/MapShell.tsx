@@ -4,6 +4,12 @@ import dynamic from "next/dynamic";
 import React, { useEffect, useState, useCallback } from "react";
 import { getOrCreateClientSessionId } from "@/lib/session";
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
+import {
+  SEED_WAREHOUSES,
+  SEED_RELIEF_CENTERS,
+  SEED_VEHICLES,
+  SEED_HAZARDS,
+} from "@/data/seed-data";
 import type {
   WarehousePoint,
   ReliefCenterPoint,
@@ -73,6 +79,10 @@ export default function MapShell() {
   const [utcTime, setUtcTime] = useState("");
   const [telegramUrl, setTelegramUrl] = useState<string | null>(null);
   const [bootDone, setBootDone] = useState(false);
+  const [loadingData, setLoadingData] = useState(true);
+  const [usingFallback, setUsingFallback] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [retryNonce, setRetryNonce] = useState(0);
 
   // New Request form state
   const [centerId, setCenterId] = useState("");
@@ -99,49 +109,82 @@ export default function MapShell() {
     let active = true;
 
     async function loadAll() {
-      const supabase = getSupabaseBrowserClient();
-      const [wRes, cRes, vRes, hRes, dRes, eRes, nRes] = await Promise.all([
-        supabase.from("warehouses").select("id, name, region, lat, lng"),
-        supabase
-          .from("relief_centers")
-          .select("id, name, region, lat, lng, population_affected"),
-        supabase
-          .from("vehicles")
-          .select("id, callsign, region, lat, lng, status, capacity"),
-        supabase
-          .from("hazards")
-          .select("id, region, type, severity, geojson, active")
-          .eq("active", true)
-          .or(`session_id.is.null,session_id.eq.${sessionId}`),
-        supabase
-          .from("deliveries")
-          .select("id, status, eta_min, route")
-          .eq("session_id", sessionId),
-        supabase
-          .from("agent_events")
-          .select("id, agent, level, message, created_at")
-          .eq("session_id", sessionId)
-          .order("created_at", { ascending: true })
-          .limit(100),
-        supabase
-          .from("notifications")
-          .select("id, recipient_label, channel, body, status, created_at")
-          .eq("session_id", sessionId)
-          .order("created_at", { ascending: false })
-          .limit(30),
-      ]);
+      setLoadingData(true);
+      setLoadError(null);
+      try {
+        const supabase = getSupabaseBrowserClient();
+        const [wRes, cRes, vRes, hRes, dRes, eRes, nRes] = await Promise.all([
+          supabase.from("warehouses").select("id, name, region, lat, lng"),
+          supabase
+            .from("relief_centers")
+            .select("id, name, region, lat, lng, population_affected"),
+          supabase
+            .from("vehicles")
+            .select("id, callsign, region, lat, lng, status, capacity"),
+          supabase
+            .from("hazards")
+            .select("id, region, type, severity, geojson, active")
+            .eq("active", true)
+            .or(`session_id.is.null,session_id.eq.${sessionId}`),
+          supabase
+            .from("deliveries")
+            .select("id, status, eta_min, route")
+            .eq("session_id", sessionId),
+          supabase
+            .from("agent_events")
+            .select("id, agent, level, message, created_at")
+            .eq("session_id", sessionId)
+            .order("created_at", { ascending: true })
+            .limit(100),
+          supabase
+            .from("notifications")
+            .select("id, recipient_label, channel, body, status, created_at")
+            .eq("session_id", sessionId)
+            .order("created_at", { ascending: false })
+            .limit(30),
+        ]);
 
-      if (!active) return;
-      if (wRes.data) setWarehouses(wRes.data);
-      if (cRes.data) {
-        setCenters(cRes.data);
-        if (cRes.data.length > 0 && !centerId) setCenterId(cRes.data[0].id);
+        if (!active) return;
+
+        const hasLiveData =
+          !wRes.error &&
+          !cRes.error &&
+          !vRes.error &&
+          (wRes.data?.length ?? 0) > 0 &&
+          (cRes.data?.length ?? 0) > 0 &&
+          (vRes.data?.length ?? 0) > 0;
+
+        if (hasLiveData) {
+          setUsingFallback(false);
+          setWarehouses(wRes.data!);
+          setCenters(cRes.data!);
+          if (cRes.data!.length > 0 && !centerId) setCenterId(cRes.data![0].id);
+          setVehicles(vRes.data!);
+          if (hRes.data) setHazards(hRes.data as HazardFeature[]);
+        } else {
+          setUsingFallback(true);
+          setWarehouses(SEED_WAREHOUSES);
+          setCenters(SEED_RELIEF_CENTERS);
+          if (!centerId) setCenterId(SEED_RELIEF_CENTERS[0].id);
+          setVehicles(SEED_VEHICLES);
+          setHazards(SEED_HAZARDS);
+        }
+
+        if (dRes.data) setDeliveries(dRes.data as DeliveryRoute[]);
+        if (eRes.data) setEvents(eRes.data as AgentEvent[]);
+        if (nRes.data) setNotifications(nRes.data as NotificationItem[]);
+      } catch {
+        if (!active) return;
+        setLoadError("Could not load data, retrying");
+        setUsingFallback(true);
+        setWarehouses(SEED_WAREHOUSES);
+        setCenters(SEED_RELIEF_CENTERS);
+        if (!centerId) setCenterId(SEED_RELIEF_CENTERS[0].id);
+        setVehicles(SEED_VEHICLES);
+        setHazards(SEED_HAZARDS);
+      } finally {
+        if (active) setLoadingData(false);
       }
-      if (vRes.data) setVehicles(vRes.data);
-      if (hRes.data) setHazards(hRes.data as HazardFeature[]);
-      if (dRes.data) setDeliveries(dRes.data as DeliveryRoute[]);
-      if (eRes.data) setEvents(eRes.data as AgentEvent[]);
-      if (nRes.data) setNotifications(nRes.data as NotificationItem[]);
     }
 
     loadAll();
@@ -220,7 +263,7 @@ export default function MapShell() {
       active = false;
       supabase.removeChannel(channel);
     };
-  }, [sessionId, centerId]);
+  }, [sessionId, centerId, retryNonce]);
 
   // Simulation tick while any delivery is en_route
   useEffect(() => {
@@ -413,6 +456,32 @@ export default function MapShell() {
           </button>
         </div>
       </header>
+
+      {/* Fallback / Error / Loading Banner */}
+      {(usingFallback || loadError || loadingData) && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="absolute top-12 left-0 right-0 z-30 bg-[#0d1117]/95 border-b border-[#fbbf24] px-4 py-1.5 flex items-center justify-between text-xs font-mono"
+        >
+          <span className="text-[#fbbf24]">
+            {loadingData
+              ? "Loading live geospatial telemetry..."
+              : loadError
+                ? loadError
+                : "Showing built-in demo data: live database unreachable"}
+          </span>
+          {!loadingData && (
+            <button
+              type="button"
+              onClick={() => setRetryNonce((n) => n + 1)}
+              className="px-2 py-0.5 border border-[#fbbf24] text-[#fbbf24] hover:bg-[#fbbf24]/10"
+            >
+              Retry
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Left Control Panel */}
       <aside

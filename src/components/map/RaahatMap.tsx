@@ -265,6 +265,7 @@ export default function RaahatMap({
         onViewStateChange={(e) => setViewState(e.viewState as typeof viewState)}
         controller={true}
         layers={layers}
+        style={{ width: "100%", height: "100%" }}
         onHover={(info) => {
           if (info.coordinate) {
             setCursorCoords({
@@ -274,11 +275,15 @@ export default function RaahatMap({
           }
         }}
       >
-        <Map mapStyle={CARTO_DARK_STYLE} reuseMaps />
+        <Map
+          mapStyle={CARTO_DARK_STYLE}
+          reuseMaps
+          style={{ width: "100%", height: "100%" }}
+        />
       </DeckGL>
 
-      {/* National View Reset Button */}
-      <div className="absolute top-16 right-4 z-10 flex flex-col gap-2">
+      {/* National View Reset Button (positioned clear of right-side Demo Guide) */}
+      <div className="absolute top-14 left-80 z-10 flex flex-col gap-2">
         <button
           type="button"
           onClick={resetNationalView}

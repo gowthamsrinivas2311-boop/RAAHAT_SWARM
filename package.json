@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "vitest run"
+    "test": "vitest run",
+    "seed:generate": "node scripts/seed-generate.mjs",
+    "seed:apply": "node scripts/seed-apply.mjs"
   },
   "dependencies": {
     "@deck.gl/core": "^9.4.2",
